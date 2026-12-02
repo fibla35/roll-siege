@@ -41,7 +41,7 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
 
   function addShapeFixtures(body, s, flip, fd) {
     if (s.fixH) body.createFixture(pl.Box(s.w / 2 * 0.96, s.fixH / 2, V(0, -s.h / 2 + s.fixH / 2), 0), fd); // trampas bajas: solo la base es sólida
-    else if (s.kind === 'box') body.createFixture(pl.Box(s.w / 2, s.h / 2), fd);
+    else if (s.kind === 'box') body.createFixture(pl.Box((s.fixW || s.w) / 2, s.h / 2), fd); // fixW: piezas más estrechas que su casilla (barril)
     else if (s.kind === 'circle') body.createFixture(pl.Circle(s.r), fd);
     else if (s.kind === 'poly') body.createFixture(pl.Polygon(s.pts.map(function (q) { return V(flip ? -q[0] : q[0], q[1]); })), fd);
     else if (s.kind === 'L') {
@@ -60,8 +60,8 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
       body.createFixture(pl.Box(1, 0.5, V(0, -0.5), 0), fd);
       body.createFixture(pl.Box(0.5, 0.5, V(flip ? -0.5 : 0.5, 0.5), 0), fd);
     } else if (s.kind === 'pend') { // péndulo: base y poste sólidos; la bola no choca (empuja al armadillo con su golpe)
-      body.createFixture(pl.Box(1, 0.15, V(0, -0.85), 0), fd);
-      body.createFixture(pl.Box(0.2, 0.85, V(0.55, 0.1), 0), fd);
+      body.createFixture(pl.Box(0.55, 0.12, V(0.45, -s.h / 2 + 0.12), 0), fd); // base: solo bajo el poste, como en el dibujo
+      body.createFixture(pl.Box(0.13, s.h / 2 - 0.12, V(0.31, 0.12), 0), fd);
     } else if (s.kind === 'T') {
       body.createFixture(pl.Box(s.w / 2, 0.2, V(0, 0.3), 0), fd);
       body.createFixture(pl.Box(0.3, 0.3, V(0, -0.2), 0), fd);
