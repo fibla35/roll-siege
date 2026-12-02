@@ -166,6 +166,7 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
       var p = T.p, a = RS.pieceAABB(p), vert = (p.rot || 0) % 2 === 1, ends = vert ? [[p.x, a.y0 - 0.05], [p.x, a.y1 + 0.05]] : [[a.x0 - 0.05, p.y], [a.x1 + 0.05, p.y]];
       var bodies = ends.map(function (e) {
         var hit = null; self.blocks.forEach(function (u) { if (hit || u.dead) return; var q = RS.pieceAABB(u.p); if (e[0] >= q.x0 - 0.01 && e[0] <= q.x1 + 0.01 && e[1] >= q.y0 - 0.01 && e[1] <= q.y1 + 0.01) hit = u; });
+        if (!hit && e[1] <= 0.12) hit = { body: self.ground, dead: false }; // amarrada al suelo
         return hit;
       });
       if (!bodies[0] || !bodies[1] || bodies[0] === bodies[1]) { T.broken = true; return; }
@@ -444,6 +445,8 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
         } else if (t.trap === 'magnet' && (t.energy == null ? (t.energy = 1.6) : t.energy) > 0 && d < 5 && d > 0.4) {
           var km = (1 - d / 5); t.energy -= dt; t.fr = 0.3;
           b.applyForceToCenter(V(-dx / d * 40 * b.getMass() * km, (-dy / d * 40 - 25) * b.getMass() * km), true); // tira del armadillo hacia el imán y hacia abajo
+        } else if (t.trap === 'net' && !t.used && d < 4 && dx < 0.5 && !u.netted) {
+          t.used = true; t.fr = 0.5; u.netted = true; u.stopV = V(0, -1.5); u.mult = 0.15; self.events.push({ t: 'net', x: b.getPosition().x, y: b.getPosition().y }); // red: cae a plomo
         } else if (t.trap === 'spikes' && !t.up && d < 3.2) { t.up = 1; t.upT = 0;
         } else if (t.trap === 'tar' && Math.abs(dx) < 1 && dy > -0.3 && dy < 0.35 + u.r) {
           var tv = b.getLinearVelocity(); if (!u.tarred) { u.tarred = true; t.fr = 0.6; self.events.push({ t: 'tar', x: tp.x, y: tp.y }); }

@@ -47,8 +47,8 @@ var RS = typeof RS !== 'undefined' ? RS : {};
     { id: 'trapecio', name: 'Trapecio', w: 2, h: 1, kind: 'poly', nspr: 6, pts: [[-1, -0.5], [1, -0.5], [0.6, 0.5], [-0.6, 0.5]], desc: 'Base ancha que no vuelca: ideal de cimiento para torres.' },
     { id: 'columna', name: 'Columna', w: 3, h: 1, kind: 'box', nspr: 7, desc: 'Columna maciza de 3: de pie (⟳) sostiene pisos altos sin doblarse.' },
     // refuerzos nuevos (hoja refs2)
-    { id: 'cadena', name: 'Cadena', w: 3, h: 0.5, kind: 'tie', cat: 'ref', mat: 3, sprite: ['refs2', 0], tie: 160, cost: 3, desc: 'Toca entre dos paredes: las ata para que no se separen ni vuelquen. El armadillo pasa por debajo.' },
-    { id: 'cuerda', name: 'Cuerda', w: 3, h: 0.5, kind: 'tie', cat: 'ref', mat: 0, sprite: ['refs2', 1], tie: 60, cost: 1, desc: 'Como la cadena, más barata, pero se rompe con un tirón fuerte.' },
+    { id: 'cadena', name: 'Cadena', w: 3, h: 0.5, kind: 'tie', cat: 'ref', mat: 3, sprite: ['refs2', 0], tie: 160, rot90: true, cost: 3, desc: 'Toca entre dos paredes: las ata para que no se separen ni vuelquen. Con ⟳, en vertical: cuelga una pieza de un techo o la amarra al suelo.' },
+    { id: 'cuerda', name: 'Cuerda', w: 3, h: 0.5, kind: 'tie', cat: 'ref', mat: 0, sprite: ['refs2', 1], tie: 60, rot90: true, cost: 1, desc: 'Como la cadena, más barata, pero se rompe con un tirón fuerte.' },
     { id: 'vigat', name: 'Viga en T', w: 4, h: 1, kind: 'T', cat: 'ref', mat: 3, sprite: ['refs2', 2], stretch: true, rot90: true, cost: 5, desc: 'Viga de hierro muy rígida: cubre huecos de 4 y aguanta mucho peso encima.' },
     { id: 'pilar', name: 'Pilar de hierro', w: 2.5, h: 1, kind: 'box', cat: 'ref', mat: 3, sprite: ['refs2', 3], stretch: true, rot90: true, cost: 4, desc: 'Columna maciza de hierro: ponla de pie (⟳) para sostener pisos altos.' },
     { id: 'blindaje', name: 'Blindaje', w: 2, h: 1, kind: 'box', cat: 'ref', mat: 7, sprite: ['refs2', 4], brokenFr: 5, stretch: true, rot90: true, weld: true, armor: true, cost: 5, desc: 'Plancha de acero soldada: el primer golpe solo la abolla. Ponla de pie (⟳) delante de una pared.' },
@@ -58,6 +58,7 @@ var RS = typeof RS !== 'undefined' ? RS : {};
     { id: 'iman', name: 'Imán', w: 1, h: 1, kind: 'box', cat: 'trap', trap: 'magnet', mat: 3, sprite: ['traps2', 0], anim: [0, 1, 2], cost: 7, desc: 'Tira hacia abajo de los armadillos que pasan cerca y les tuerce el tiro. Va sobre el suelo o encima de una pieza.' },
     { id: 'pinchos', name: 'Pinchos', noTop: true, w: 2, h: 1, kind: 'box', fixH: 0.6, cat: 'trap', trap: 'spikes', mat: 3, sprite: ['traps2', 5], anim: [3, 4, 5], cost: 6, desc: 'Salen cuando se acerca un armadillo y lo frenan en seco: pierde la fuerza del golpe.' },
     { id: 'brea', name: 'Charco de brea', noTop: true, w: 2, h: 1, kind: 'box', fixH: 0.45, cat: 'trap', trap: 'tar', mat: 3, sprite: ['traps2', 6], anim: [6, 7, 8], cost: 6, desc: 'El armadillo que cae dentro se queda pegado y deja de rebotar. Déjalo sin nada encima.' },
+    { id: 'red', name: 'Lanzarredes', w: 1, h: 1, kind: 'box', cat: 'trap', trap: 'net', faceRight: true, mat: 0, sprite: ['traps', 6], anim: [6, 7, 8], cost: 7, desc: 'Lanza una red al primer armadillo que pasa cerca: lo atrapa en el aire y cae a plomo, sin fuerza. Va sobre el suelo o encima de una pieza.' },
     { id: 'muro', name: 'Muro emergente', noTop: true, w: 2, h: 1.5, kind: 'box', fixH: 0.45, cat: 'trap', trap: 'wall', mat: 1, sprite: ['traps2', 11], anim: [9, 10, 11], cost: 8, desc: 'Escondido en una trampilla: cuando un armadillo se acerca, sube un muro de piedra que lo bloquea. Necesita el hueco libre encima.' }
   );
   RS.SHAPES[RS.SHAPES.findIndex(function (s) { return s.id === 'rueda'; })].roller = 1;

@@ -2,7 +2,7 @@ const puppeteer=require('puppeteer-core');const sleep=m=>new Promise(r=>setTimeo
 (async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--lang=es-ES']});const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:891,height:411,deviceScaleFactor:2.625,isMobile:true,hasTouch:true});await p.goto('http://localhost:8123/index.html');
 await p.evaluate(()=>{localStorage.setItem('rollsiege_v1',JSON.stringify({lang:'es',clan:'japon',name:'Prueba',coins:5000,seenHint:5,seenRacs:1,wheelDay:'0',unlockAll:true,stars:{'12-20':3}}))});await p.reload();
-await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:90000});
+await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:90000});await p.evaluate(()=>{/*__noNews*/RS.save.seenNew=RS.SHAPES.map(s=>s.id);RS.save.seenMats=RS.MATS.map((m,i)=>i);});
 const log=[];const ok=(n,c)=>log.push((c?'OK  ':'FAIL')+' '+n);
 await p.evaluate(()=>{const I=RS.SHAPE_IDX,ps=[];for(let y=0.5;y<4;y++){ps.push({s:I.cubo,m:1,x:5.5,y});ps.push({s:I.cubo,m:1,x:9.5,y});}ps.push({s:I.viga,m:1,x:7.5,y:4.25});RS.save.layout={pieces:ps,gems:[{x:12,y:RS.GEM_R,c:0}],deco:[],sign:null};document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));RS._dbg.show('build')});await sleep(2500);
 await p.evaluate(()=>{const B=RS._dbg.builder;B.z=1.3;B.s=B.s0*B.z;B.cx=8;B.clampView();});

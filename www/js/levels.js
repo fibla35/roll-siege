@@ -76,7 +76,50 @@ var RS = typeof RS !== 'undefined' ? RS : require('./data.js');
   // «Par»: armadillos que necesita un tiro perfecto (tests/test_win.js, sin habilidades). Un dígito por nivel (1-20).
   RS.PAR = { 1: '11111121413221211523', 2: '12111223131232221243', 3: '11112221312322333243', 4: '11321143225423454224', 5: '11142221222332324345', 6: '11143112533332622424', 7: '22231232322262332233', 8: '22112133221622133424', 9: '11211121222513422327', 10: '11122221422332252323', 11: '12112251322212321225', 12: '21232112121132222257', 13: '11211222213132212223', 14: '22141523422332223423', 15: '22212223121222121314', 16: '12122131113413252127', 17: '22222212232212123323', 18: '14121121221132131225' };
   RS.PAR_HARD = { 1: '11111131213221211543', 2: '12111223131453251243', 3: '11112222312422334253', 4: '12322153224434454224', 5: '11102221222435324464', 6: '11143112035302022525', 7: '23241330022642332243', 8: '22112132221022163425', 9: '11231121222013420620', 10: '11122321322332252323', 11: '12112251322212321325', 12: '21232110121132223267', 13: '11212222212232222223', 14: '42101523422332235433', 15: '02212224121222121324', 16: '12133131215615262134', 17: '22232012142212123424', 18: '14131151221132131227' }; // 0 = el test no lo gana: se deja la cola completa
-  RS.par = function (w, n, hard) { var t = (hard ? RS.PAR_HARD : RS.PAR)[w]; return t ? +t[n - 1] || 0 : 0; };
+  // ---- v0.7: piezas nuevas en la campaña (mundos 7+, algunos niveles de cada mundo) ----
+  RS.NEW7_N = [3, 7, 11, 15, 18];
+  RS.isNew7 = function (w, n) { return w >= 7 && RS.NEW7_N.indexOf(n) >= 0 && !(RS.NEW7_SKIP && RS.NEW7_SKIP[w + '-' + n]); };
+  RS.PAR7 = {'7-3': 2, '7-7': 3, '7-11': 2, '7-15': 3, '7-18': 3, '8-3': 1, '8-7': 3, '8-11': 2, '8-15': 1, '8-18': 4, '9-3': 2, '9-7': 2, '9-11': 2, '9-15': 3, '9-18': 2, '10-3': 1, '10-7': 2, '10-11': 1, '10-15': 2, '10-18': 3, '11-3': 1, '11-11': 1, '11-15': 2, '11-18': 2, '12-3': 2, '12-7': 1, '12-11': 2, '12-15': 2, '12-18': 2, '13-3': 1, '13-7': 2, '13-11': 3, '13-15': 2, '13-18': 2, '14-3': 1, '14-7': 2, '14-11': 2, '14-15': 2, '14-18': 3, '15-3': 2, '15-7': 4, '15-11': 1, '15-15': 1, '15-18': 3, '16-3': 1, '16-7': 3, '16-11': 4, '16-15': 2, '16-18': 1, '17-3': 2, '17-7': 1, '17-11': 2, '17-15': 1, '17-18': 4, '18-3': 1, '18-7': 2, '18-11': 2, '18-15': 2, '18-18': 2}; // par de los niveles con piezas nuevas (tests/test_new7.js)
+  RS.NEW7_SKIP = {'11-7': 1}; // con piezas nuevas el test no lo gana: se queda como estaba
+  RS.addNew7 = function (B, w, n) {
+    var R = rng(w * 9311 + n * 53 + 7), I = RS.SHAPE_IDX, P = B.pieces;
+    function box(q) { return RS.pieceAABB(q); }
+    function freeAt(x0, x1, y0, y1, skip) { return !P.some(function (q) { if (q === skip) return false; var a = box(q); return Math.min(x1, a.x1) - Math.max(x0, a.x0) > 0.02 && Math.min(y1, a.y1) - Math.max(y0, a.y0) > 0.02; }); }
+    // 1) remates de torre: el arco de arriba pasa a almena (misma medida)
+    P.forEach(function (q) { if (q.s === I.arco && q.y > 1.2 && R() < 0.7) q.s = I.almena; });
+    // 2) tejados de goma desde el mundo 11: hacen rebotar al armadillo
+    if (w >= 11) P.forEach(function (q) { if ((q.s === I.tejado || q.s === I.tejado3 || q.s === I.tejado4) && R() < 0.6) q.m = 6; });
+    // 3) el hierro pasa a acero desde el mundo 15
+    if (w >= 15) P.forEach(function (q) { if (q.m === 3 && !RS.SHAPES[q.s].cat) q.m = 7; });
+    // 4) trampas nuevas en los huecos del suelo
+    var pool = ['iman']; if (w >= 9) pool.push('red'); if (w >= 11) pool.push('pinchos', 'brea'); if (w >= 13) pool.push('muro');
+    var traps = P.filter(function (q) { return RS.SHAPES[q.s].cat === 'trap' && q.y < 1; });
+    function gapAround(xc) { var L = -99, Rr = 99; P.forEach(function (q) { var a = box(q); if (a.y0 > 0.6 || a.x1 - a.x0 < 0.2) return; if (a.x1 <= xc + 0.01) L = Math.max(L, a.x1); else if (a.x0 >= xc - 0.01) Rr = Math.min(Rr, a.x0); }); return [L, Rr]; }
+    function place(xc, old) {
+      var g = gapAround(xc); if (old) { var a0 = box(old); g = [Math.max(g[0], -99), g[1]]; P.splice(P.indexOf(old), 1); g = gapAround(xc); }
+      var room = g[1] - g[0], opts = pool.filter(function (id) { var s = RS.SHAPES[I[id]]; return s.w <= room - 0.4; });
+      if (!opts.length) { if (old) P.push(old); return false; }
+      var id = opts[Math.floor(R() * opts.length)], s = RS.SHAPES[I[id]], cx = Math.round(((g[0] + g[1]) / 2) * 2) / 2;
+      if (cx - s.w / 2 < g[0] + 0.2) cx += 0.5; if (cx + s.w / 2 > g[1] - 0.2) cx -= 0.5;
+      if (!freeAt(cx - s.w / 2, cx + s.w / 2, 0, 40) || B.gems.some(function (g) { return Math.abs(g.x - cx) < s.w / 2 + 0.4; })) { if (old) P.push(old); return false; } // solo en huecos a cielo abierto
+      P.push({ s: I[id], m: s.mat, x: cx, y: s.h / 2, rot: 0, flip: false }); return true;
+    }
+    if (traps.length) traps.forEach(function (t) { if (R() < 0.8) place(t.x, t); });
+    else {
+      var xs = P.map(function (q) { return box(q); }).filter(function (a) { return a.y0 < 0.1; }).sort(function (a, b) { return a.x0 - b.x0; }), best = null;
+      for (var i = 1; i < xs.length; i++) { var lx = Math.max.apply(null, xs.slice(0, i).map(function (a) { return a.x1; })), gw = xs[i].x0 - lx; if (gw >= 1.4 && freeAt(lx + 0.1, xs[i].x0 - 0.1, 0, 40) && (!best || gw > best[1])) best = [lx + gw / 2, gw]; }
+      if (best) place(best[0]);
+    }
+    // 5) una cadena entre dos torres vecinas desde el mundo 12
+    if (w >= 12) {
+      var tall = P.filter(function (q) { var a = box(q); return a.y0 < 0.05 && a.y1 >= 1.9 && !RS.SHAPES[q.s].cat; }).sort(function (a, b) { return box(a).x0 - box(b).x0; });
+      for (var k = 0; k + 1 < tall.length; k++) {
+        var A = box(tall[k]), C = box(tall[k + 1]), gw2 = C.x0 - A.x1;
+        if (gw2 >= 1 && gw2 <= 3.5 && freeAt(A.x1, C.x0, 1, 1.5)) { P.push({ s: I.cadena, m: 3, x: (A.x1 + C.x0) / 2, y: 1.25, len: gw2, rot: 0, flip: false }); break; }
+      }
+    }
+  };
+  RS.par = function (w, n, hard) { if (!hard && RS.PAR7[w + '-' + n] != null && RS.isNew7(w, n)) return RS.PAR7[w + '-' + n]; var t = (hard ? RS.PAR_HARD : RS.PAR)[w]; return t ? +t[n - 1] || 0 : 0; };
   RS.makeLevel = function (w, n, variant) {
     var std = variant === undefined;
     if (std && RS.LEVEL_FIX[w + '-' + n]) variant = RS.LEVEL_FIX[w + '-' + n];
@@ -111,6 +154,7 @@ var RS = typeof RS !== 'undefined' ? RS : require('./data.js');
       }
     }
 
+    if (std && !RS._noNew && RS.isNew7(w, n)) RS.addNew7(B, w, n);
 
     if (!B.gems.length) B.gem(x - 3, 0);
     // ---- mapaches: ocupan los huecos donde iban las gemas; quedan 1-2 gemas de premio ----
@@ -172,7 +216,7 @@ var RS = typeof RS !== 'undefined' ? RS : require('./data.js');
   // Modo difícil: un armadillo menos (salvo donde el test dice que haría el nivel imposible), mapaches más duros y más acciones
   RS.HARD_KEEP = {'2-13': 1, '2-16': 1, '11-7': 1, '12-8': 1, '12-19': 1, '12-20': 1, '14-1': 1, '14-4': 1, '14-6': 1, '15-1': 1, '16-11': 1, '16-12': 1, '16-16': 1, '17-6': 1, '18-2': 1, '18-7': 1, '18-20': 1, '4-7': 1, '5-4': 1, '5-19': 1, '6-4': 1, '6-9': 1, '6-11': 1, '6-13': 1, '6-15': 1, '7-4': 1, '7-8': 1, '7-9': 1, '7-12': 1, '8-12': 1, '8-16': 1, '9-12': 1, '9-17': 1, '9-18': 1, '9-20': 1}; // comprobado con tests/test_win.js (modo hard)
   RS.makeHardLevel = function (w, n) {
-    var L = RS.makeLevel(w, n);
+    RS._noNew = true; var L = RS.makeLevel(w, n); RS._noNew = false; // el modo difícil conserva sus fortalezas comprobadas
     L.hard = true; L.enemyActs = 3;
     // cola del modo difícil: par del test en difícil + 1 (con la cola completa original como tope)
     var full = RS.makeLevel(w, n, RS.LEVEL_FIX[w + '-' + n] || 0).arms, ph = RS.par(w, n, true);

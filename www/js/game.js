@@ -29,10 +29,10 @@
     obsidiana: 'grayscale(1) brightness(0.38) contrast(1.5)', goma: 'sepia(1) saturate(5) hue-rotate(-45deg) brightness(0.95)', acero: 'grayscale(1) brightness(1.05) contrast(1.35)' };
   RS.blockSprite = function (style, m, s, broken) {
     var S = RS.SHAPES[s];
-    if (S && S.nspr != null) { var n = S.nspr; return { sheet: 'blk_new', idx: ((n < 4 ? 0 : 1) + (broken ? 2 : 0)) * 8 + (n % 4) + (m === 0 ? 0 : 4), filter: m > 1 ? MATF[RS.MATS[m].id] : null }; }
+    if (S && S.nspr != null) { var n = S.nspr; return { sheet: RS.atlas && RS.atlas['blk_new_' + style] && RS.img['blk_new_' + style] ? 'blk_new_' + style : 'blk_new', idx: ((n < 4 ? 0 : 1) + (broken ? 2 : 0)) * 8 + (n % 4) + (m === 0 ? 0 : 4), filter: m > 1 ? MATF[RS.MATS[m].id] : null }; }
     if (S && S.spr != null) s = S.spr;
     var half = m % 2, row = (s < 4 ? 0 : 1) + (broken ? 2 : 0), col = (s % 4) + half * 4, sh = 'blk_' + style + Math.floor(m / 2);
-    if (!(RS.atlas && RS.atlas[sh])) sh = 'blk_bandido' + Math.floor(m / 2); // goma y acero: solo en la hoja general
+    if (!(RS.atlas && RS.atlas[sh] && RS.img[sh])) sh = 'blk_bandido' + Math.floor(m / 2); // goma y acero: solo en la hoja general
     return { sheet: sh, idx: row * 8 + col, filter: m === 7 && s === 7 ? 'grayscale(1) brightness(1.1)' : null };
   };
   RS.drawTie = function (ctx, s, A, B, alpha) { // cadena o cuerda estirada entre dos puntos de pantalla
@@ -47,6 +47,7 @@
     if (u.trap === 'shield') return u.popped ? 4 : 0;
     if (!an) return null;
     if (u.trap === 'fan') return an[u.fr > 0 ? 1 + Math.floor(t * 14) % 2 : 0];
+    if (u.trap === 'net') return an[u.fr > 0.2 ? 1 : u.used ? 2 : 0];
     if (u.trap === 'magnet') return an[u.fr > 0 ? 1 + Math.floor(t * 12) % 2 : 0];
     if (u.trap === 'spikes' || u.trap === 'wall') return an[!u.up ? 0 : (u.upT || 0) < 0.12 ? 1 : 2];
     if (u.trap === 'tar') return an[u.fr > 0 ? 2 : (t + u.p.x) % 2.4 < 0.5 ? 1 : 0];
@@ -600,6 +601,7 @@
       } else if (e.t === 'wind') { self.parts.push({ fx: 'fx', fr: [4, 5, 6, 7], x: e.x, y: e.y, w: 0.6, vx: e.dir * 9, vy: 0, life: 0.5, t: 0, fade: true });
       } else if (e.t === 'turret') { RS.Audio.sfx('cannon', 0.5); self.parts.push({ fx: 'pow', fr: [6, 7, 8, 9, 10, 11], x: e.x, y: e.y, w: 1.2, life: 0.3, t: 0, ang: -e.a });
       } else if (e.t === 'shield') { RS.Audio.sfx('glass_break', 0.8); self.parts.push({ fx: 'shield', fr: [1, 2, 3, 3], x: e.x, y: e.y, w: 2.1, life: 0.55, t: 0 }); self.pops.push({ x: e.x, y: e.y + 1.5, t: 0, txt: '¡Escudo!' });
+      } else if (e.t === 'net') { RS.Audio.sfx('wood_hit', 0.8); self.pops.push({ x: e.x, y: e.y + 1, t: 0, txt: '¡Atrapado!' });
       } else if (e.t === 'spikes') { RS.Audio.sfx('metal_hit', 0.8); self.pops.push({ x: e.x, y: e.y + 1, t: 0, txt: '¡Pinchos!' });
       } else if (e.t === 'tar') { RS.Audio.sfx('pour', 0.7); self.pops.push({ x: e.x, y: e.y + 1, t: 0, txt: '¡Pegado!' });
       } else if (e.t === 'wallup') { RS.Audio.sfx('stone_hit', 0.9); self.shake = 6 * self.dpr; self.pops.push({ x: e.x, y: e.y + 1.8, t: 0, txt: '¡Muro!' });

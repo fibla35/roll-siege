@@ -31,7 +31,7 @@
   };
   // carga bajo demanda de hojas de sprites (para no gastar memoria en móviles sencillos)
   RS.need = function (list) { return Promise.all((list || []).filter(function (n, i, a) { return n && RS.atlas && RS.atlas[n] && !RS.img[n] && a.indexOf(n) === i; }).map(function (n) { return RS.loadImg(n); })); };
-  RS.clanSheets = function (c) { return c ? ['blk_' + c + '0', 'blk_' + c + '1', 'blk_' + c + '2', 'can_' + c, 'deco_' + c] : []; };
+  RS.clanSheets = function (c) { return c ? ['blk_' + c + '0', 'blk_' + c + '1', 'blk_' + c + '2', 'can_' + c, 'deco_' + c].concat(['blk_' + c + '3', 'blk_new_' + c].filter(function (n) { return RS.atlas && RS.atlas[n]; })) : []; };
   RS.armSheets = function (arms) { var o = []; (arms || []).forEach(function (a) { [0, 'ball', 'abil'].forEach(function (f) { o.push(RS.armSprite(a, f)[0]); }); }); return o; };
   RS.allArmSheets = function () { var o = []; for (var a = 0; a < RS.ARMS.length; a++) o = o.concat(RS.armSheets([a])); return o.concat(RS.SKIN_SHEETS); };
   RS.levelSheets = function (L, ctx) {
@@ -496,7 +496,7 @@
     tl.appendChild(sep());
     function ib(ico, title, sel, fn) { var b = tb(ico, sel, fn, 'ico'); b.title = title; tl.appendChild(b); }
     ib('↶', 'Deshacer', false, function () { B.undo(); updB(); });
-    ib('⟳', 'Girar', false, function () { B.rot = (B.rot + 1) % 4; B.autoOrient = false; if (B.carry) { var cp = B.curPiece(), cs = RS.SHAPES[B.carry.s]; if (cs.tie) {} else if (cs.rot90) B.carry.rot = B.rot % 2; else if (cs.sprite && !cs.trap) { var o = B.rot; B.carry.rot = cs.kind === 'brace' ? 0 : (o >= 2 ? 4 : 0); B.carry.flip = o % 2 === 1; } else if (cs.trap === 'fan') B.carry.rot = B.carry.rot ? 0 : 1; else if (cs.kind !== 'circle' && !cs.trap) B.carry.rot = ((B.carry.rot || 0) + 1) % (cs.kind === 'box' ? 4 : 2); } buildUI(); });
+    ib('⟳', 'Girar', false, function () { B.rot = (B.rot + 1) % 4; B.autoOrient = false; if (B.carry) { var cp = B.curPiece(), cs = RS.SHAPES[B.carry.s]; if (cs.rot90) B.carry.rot = B.rot % 2; else if (cs.sprite && !cs.trap) { var o = B.rot; B.carry.rot = cs.kind === 'brace' ? 0 : (o >= 2 ? 4 : 0); B.carry.flip = o % 2 === 1; } else if (cs.trap === 'fan') B.carry.rot = B.carry.rot ? 0 : 1; else if (cs.kind !== 'circle' && !cs.trap) B.carry.rot = ((B.carry.rot || 0) + 1) % (cs.kind === 'box' ? 4 : 2); } buildUI(); });
     ib('⇋', 'Voltear', B.flip, function () { B.flip = !B.flip; B.autoOrient = false; if (B.carry) B.carry.flip = !B.carry.flip; buildUI(); });
     ib('🌊', 'Fondo de mar (limpio)', B.sea && !B.blue, function () { B.sea = !B.sea; if (B.sea) B.blue = false; S.buildSea = B.sea; S.blueprint = B.blue; persist(); buildUI(); });
     ib('📐', 'Modo plano (pantalla azul)', B.blue, function () { B.blue = !B.blue; S.blueprint = B.blue; persist(); buildUI(); });
@@ -565,9 +565,32 @@
       if (builder) builder.destroy();
       builder = new RS.Builder(cv, { clan: S.clan, layout: S.layout, stable: S.stable, name: S.name, getName: function () { return S.name; }, budget: RS.buildBudget(S, maxWorld()), onChange: function () { if (builder && builder.tool !== buildUI.last) buildUI(); else updB(); } });
       builder.blue = !!S.blueprint; builder.sea = S.buildSea !== false;
-      buildUI();
+      buildUI(); checkNews();
     });
   };
+  // aviso de piezas y materiales nuevos (una sola vez por pieza)
+  var NEW_FROM = RS.SHAPE_IDX.almena;
+  function checkNews() {
+    var items = [];
+    if (!S.seenNew) S.seenNew = S.layout && S.layout.pieces && S.layout.pieces.length ? [] : RS.SHAPES.map(function (sh) { return sh.id; }); // quien empieza ahora no necesita «novedades»
+    if (!S.seenMats) S.seenMats = RS.MATS.map(function (m, i) { return i; }).filter(function (i) { return i < 6 && matOpen(i); });
+    RS.SHAPES.forEach(function (sh, i) { if (i >= NEW_FROM && !sh.hidden && S.seenNew.indexOf(sh.id) < 0) items.push({ p: { s: i, m: sh.mat != null ? sh.mat : 1, rot: 0 }, name: sh.name, desc: sh.desc || '', id: sh.id }); });
+    RS.MATS.forEach(function (m, i) { if (matOpen(i) && S.seenMats.indexOf(i) < 0) items.push({ p: { s: RS.SHAPE_IDX.bloque, m: i, rot: 0 }, name: 'Material: ' + m.name, desc: m.desc || ('Cuesta ' + m.cost + ' por pieza.'), mat: i }); });
+    if (!items.length) return;
+    var g = $('new_g'); g.innerHTML = ''; $('new_d').textContent = items.length > 1 ? 'Toca una pieza para ver para qué sirve.' : items[0].desc;
+    items.forEach(function (it, k) {
+      var d = document.createElement('div'); d.className = 'nt' + (items.length === 1 ? ' on' : ''); d.appendChild(pieceIcon(it.p, 120, 80));
+      var n = document.createElement('span'); n.textContent = it.name; d.appendChild(n);
+      d.onclick = function () { g.querySelectorAll('.nt').forEach(function (e) { e.classList.remove('on'); }); d.classList.add('on'); $('new_d').textContent = it.desc; RS.Audio.sfx('click', 0.5); };
+      g.appendChild(d);
+    });
+    $('new_t').textContent = items.length > 1 ? '¡Novedades en el taller!' : '¡Pieza nueva!';
+    $('newm').classList.add('show'); RS.Audio.sfx('star', 0.7);
+    $('new_ok').onclick = function () {
+      items.forEach(function (it) { if (it.id) S.seenNew.push(it.id); if (it.mat != null) S.seenMats.push(it.mat); }); persist();
+      $('newm').classList.remove('show');
+    };
+  }
   $('b_back').onclick = function () {
     if (builder && JSON.stringify(builder.L) !== JSON.stringify(S.layout || { pieces: [], gems: [], deco: [], sign: null })) return ask('¿Salir sin guardar los cambios?', function () { show('home'); });
     show('home');

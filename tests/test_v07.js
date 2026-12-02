@@ -24,6 +24,12 @@ chk('cadena atada',t1.ties.length===1&&t1.ties[0].j,'');chk('cadena sujeta la to
 P=new RS.Phys({pieces:[{s:I.blindaje,m:7,x:10,y:1,rot:1}],gems:[]});run(P,60);var bl=P.blocks[0];P.damage(bl,999,V(10,1));chk('blindaje aguanta el primer golpe',!bl.dead&&bl.dented&&bl.hp<bl.hp0*0.5);P.damage(bl,999,V(10,1));chk('y el segundo lo rompe',bl.dead);
 // formas: estables apoyadas
 ['almena','arcog','rampa','escalon','cuarto','ruedag','trapecio','columna','vigat','pilar','abrazadera','cuna'].forEach(function(id){var sh=RS.SHAPES[I[id]];var P=new RS.Phys({pieces:[{s:I[id],m:sh.mat!=null?sh.mat:1,x:10,y:sh.h/2}],gems:[]});run(P,120);var p=P.blocks[0].body.getPosition();chk('forma '+id+' estable',Math.hypot(p.x-10,p.y-sh.h/2)<0.05,'');});
+
+// lanzarredes: atrapa en el aire y cae a plomo
+P=new RS.Phys({pieces:[{s:I.red,m:0,x:12,y:0.5}],gems:[]});run(P,60);P.time=2;u=ball(P,6,3,14,2);run(P,40);chk('red atrapa',P.traps[0].used&&u.body.getLinearVelocity().length()<6,'x '+u.body.getPosition().x.toFixed(2)+' v '+u.body.getLinearVelocity().length().toFixed(2));
+// cadena vertical: amarrada al suelo
+var ps=[{s:I.cubo,m:1,x:1.5,y:0.5},{s:I.cubo,m:1,x:1.5,y:1.5},{s:I.cubo,m:1,x:1.5,y:2.5},{s:I.cubo,m:1,x:1.5,y:3.5},{s:I.tablon,m:0,x:3.5,y:4.25},{s:I.cadena,m:3,x:5,y:2,len:4,rot:1}];
+P=new RS.Phys({pieces:ps,gems:[]},{noWeld:true});run(P,60);var T=P.ties[0];chk('cadena vertical amarrada al suelo',T&&T.j&&(T.B.body===P.ground||T.A.body===P.ground));
 // goma rebota
 function bounce(m){var P=new RS.Phys({pieces:[{s:I.bloque,m:m,x:10,y:0.5,}],gems:[]});run(P,60);P.time=2;var u=ball(P,10,4,0,-10);var mx=0;for(var i=0;i<90;i++){P.step(1/60);mx=Math.max(mx,u.body.getLinearVelocity().y);}return mx;}
 var g=bounce(6),pd=bounce(1);chk('goma rebota más',g>pd*2,'goma '+g.toFixed(1)+' piedra '+pd.toFixed(1));

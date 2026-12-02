@@ -2,7 +2,7 @@ const puppeteer=require('puppeteer-core');const sleep=m=>new Promise(r=>setTimeo
 (async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--lang=es-ES']});const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:891,height:411,deviceScaleFactor:2.625,isMobile:true,hasTouch:true});await p.goto('http://localhost:8123/index.html');
 await p.evaluate(()=>{localStorage.setItem('rollsiege_v1',JSON.stringify({lang:'es',clan:'pirata',name:'Fibla',coins:5000,seenHint:5,seenRacs:1,wheelDay:'0'}))});await p.reload();
-await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:90000});
+await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:90000});await p.evaluate(()=>{/*__noNews*/RS.save.seenNew=RS.SHAPES.map(s=>s.id);RS.save.seenMats=RS.MATS.map((m,i)=>i);});
 await p.evaluate(()=>{const I=RS.SHAPE_IDX;RS.save.layout={pieces:[{s:I.cubo,m:1,x:4.5,y:0.5}],gems:[],deco:[],sign:null};document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));RS._dbg.show('build')});await sleep(2500);
 const log=[];const ok=(n,c)=>log.push((c?'OK  ':'FAIL')+' '+n);
 const B=()=>p.evaluate(()=>RS._dbg.builder.L.pieces.map(q=>[RS.SHAPES[q.s].id,q.x,q.y]));

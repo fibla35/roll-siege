@@ -117,6 +117,10 @@ input, select { font-family: Nunito; font-weight: 800; font-size: calc(3 * var(-
 .tb.cat { background: #5a3a1c; font-size: calc(2.4 * var(--vh)); }
 .tb.cat.sel { background: #f0a020; }
 .tb canvas { height: calc(6 * var(--vh)); width: auto; }
+#newm { z-index: 29; } #new_g { display: flex; flex-wrap: wrap; gap: calc(1 * var(--vh)); justify-content: center; max-width: calc(78 * var(--vw)); max-height: calc(46 * var(--vh)); overflow-y: auto; margin: calc(1.5 * var(--vh)) 0; }
+#new_g .nt { display: flex; flex-direction: column; align-items: center; width: calc(9.5 * var(--vw)); padding: calc(0.6 * var(--vh)); border-radius: calc(1.2 * var(--vh)); background: rgba(0,0,0,0.25); font-size: calc(2.2 * var(--vh)); text-align: center; cursor: pointer; }
+#new_g .nt.on { background: rgba(255,200,60,0.35); } #new_g .nt canvas { width: calc(7.5 * var(--vw)); height: auto; }
+#new_d { max-width: calc(70 * var(--vw)); min-height: calc(6 * var(--vh)); text-align: center; font-size: calc(2.6 * var(--vh)); }
 #dlg { z-index: 30; } #dlg h2 { font-size: calc(4.2 * var(--vh)); text-align: center; max-width: calc(60 * var(--vw)); }
 
 /* marcos de madera nítidos: 9 trozos (las esquinas no se deforman) */

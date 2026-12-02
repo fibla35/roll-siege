@@ -143,7 +143,7 @@
     if (s.sprite && !s.trap) flip = (o % 2 === 1) !== !!this.flip; // ⟳ recorre las 4 esquinas: ⌞ ⌟ ⌝ ⌜
     if (!s.sprite && r >= 2 && s.kind !== 'box') r = r % 2;
     if (s.rot90) { r = this.rot % 2; flip = this.flip; } // vigas, pilares y blindaje: tumbados o de pie
-    if (s.tie) { r = 0; flip = false; }
+    if (s.tie) { r = this.rot % 2; flip = false; } // cadenas: horizontales o colgando
     return { s: this.shape, m: s.mat != null ? s.mat : this.mat, rot: r, flip: flip };
   };
   // la pieza cae hasta apoyarse en lo que tenga debajo (o en el suelo)
@@ -193,6 +193,13 @@
   };
   // cadenas y cuerdas: se tienden entre las dos paredes más cercanas a la altura donde tocas
   Builder.prototype.tieSnap = function (p, x, y) {
+    if ((p.rot || 0) % 2 === 1) { // en vertical: entre un techo y el suelo (u otra pieza debajo)
+      var xc = Math.round(x * 2) / 2, Up = null, Dn = { y1: 0 };
+      this.L.pieces.forEach(function (q) { var sq = RS.SHAPES[q.s]; if (sq.tie || sq.sensor) return; var a = RS.pieceAABB(q); if (a.x0 > xc - 0.2 || a.x1 < xc + 0.2) return;
+        if (a.y0 >= y - 0.05 && (!Up || a.y0 < Up.y0)) Up = a; if (a.y1 <= y + 0.05 && a.y1 > Dn.y1) Dn = a; });
+      if (!Up) return null; var lv = Up.y0 - Dn.y1; if (lv < 0.99 || lv > 6.01) return null;
+      return { x: xc, y: (Up.y0 + Dn.y1) / 2, len: lv, rot: 1, flip: false };
+    }
     var Lw = null, Rw = null, yc = Math.round((y - 0.25) * 2) / 2 + 0.25;
     this.L.pieces.forEach(function (q) { var sq = RS.SHAPES[q.s]; if (sq.tie || sq.sensor) return; var a = RS.pieceAABB(q); if (a.y0 > yc - 0.2 || a.y1 < yc + 0.2) return;
       if (a.x1 <= x + 0.05 && (!Lw || a.x1 > Lw.x1)) Lw = a; if (a.x0 >= x - 0.05 && (!Rw || a.x0 < Rw.x0)) Rw = a; });
@@ -212,7 +219,7 @@
     var a = RS.pieceAABB(p), s = RS.SHAPES[p.s];
     if (a.x0 < -0.01 || a.x1 > GW + 0.01 || a.y1 > GH + 0.01) return 'Fuera de la zona de construcción';
     if (s.ground && a.y0 > 0.01) return 'Esta pieza solo va en el suelo';
-    if (s.tie && (p.noTie || !p.len)) return 'Ponla entre dos paredes (de 1 a 6 de hueco)';
+    if (s.tie && (p.noTie || !p.len)) return (p.rot || 0) % 2 ? 'Ponla bajo un techo, con el suelo o una pieza debajo (de 1 a 6)' : 'Ponla entre dos paredes (de 1 a 6 de hueco)';
     var oa = RS.pieceOBB(p), diagA = p.rot === 2 || p.rot === 3, pa = RS.pieceParts(p);
     function ov(u, v) { return Math.min(u[2], v[2]) - Math.max(u[0], v[0]) > 0.02 && Math.min(u[3], v[3]) - Math.max(u[1], v[1]) > 0.02; }
     var hit = this.L.pieces.some(function (q) { var b = RS.pieceAABB(q); var box = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.02 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.02; if (!box) return false; if (!diagA && q.rot !== 2 && q.rot !== 3) { var pb = RS.pieceParts(q); return pa.some(function (u) { return pb.some(function (v) { return ov(u, v); }); }); } return RS.obbOverlap(oa, RS.pieceOBB(q)); });

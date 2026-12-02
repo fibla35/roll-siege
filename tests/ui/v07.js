@@ -10,16 +10,20 @@ const scr=(x,y)=>p.evaluate((x,y)=>{const b=RS._dbg.builder;return [RS.stage.x+b
 const pick=(id,rot,m)=>p.evaluate((id,rot,m)=>{const B=RS._dbg.builder;B.shape=RS.SHAPE_IDX[id];B.rot=rot||0;B.flip=false;B.autoOrient=true;if(m!=null)B.mat=m;B.setTool('place')},id,rot,m);
 const tap=async(x,y)=>{const [a,c]=await scr(x,y);await p.touchscreen.tap(a,c);await sleep(250);};
 const find=id=>p.evaluate(id=>RS._dbg.builder.L.pieces.filter(q=>RS.SHAPES[q.s].id===id).map(q=>({x:q.x,y:q.y,rot:q.rot||0,len:q.len,m:q.m})),id);
+await p.screenshot({path:'shots/v07_news.png'});await p.evaluate(()=>{const m=document.getElementById('newm');window.__news=m.classList.contains('show')?document.querySelectorAll('#new_g .nt').length:0;m.classList.remove('show')});ok('aviso de novedades al entrar: '+await p.evaluate(()=>window.__news)+' piezas',await p.evaluate(()=>window.__news>=15));
+await pick('viga',0,0);await tap(5.5,5);await pick('cuerda',1);await tap(5,1.5);let mv=await find('cuerda');ok('cuerda vertical del techo al suelo: '+JSON.stringify(mv),mv.length===1&&mv[0].rot===1&&mv[0].len===4);await p.evaluate(()=>{const B=RS._dbg.builder;B.L.pieces=B.L.pieces.filter(q=>RS.SHAPES[q.s].id!=='cuerda');B.changed&&B.changed();});
 await pick('cadena');await tap(5.5,3.2);let m=await find('cadena');ok('cadena entre las dos torres: '+JSON.stringify(m),m.length===1&&m[0].len===3&&m[0].x===5.5);
 await pick('cuerda');await tap(10,2);m=await find('cuerda');ok('cuerda sin paredes: no se pone',m.length===0);
 await pick('escalon',0,0);await tap(10,1);m=await find('escalon');ok('escalón en el suelo: '+JSON.stringify(m),m.length===1&&m[0].y===1);
 await pick('cubo',0,1);await tap(9.5,1.6);m=await find('cubo');ok('cubo sobre el peldaño bajo',m.some(q=>q.x===9.5&&q.y===1.5));
 await pick('pilar',1);await tap(12.5,2);m=await find('pilar');ok('pilar de pie: '+JSON.stringify(m),m.length===1&&m[0].rot===1);
-await pick('cuna');await tap(8.4,0.5);m=await find('cuna');ok('cuña calzando la torre derecha: '+JSON.stringify(m),m.length===1&&m[0].x===9&&m[0].y===0.5===false||m.length===1);
+await pick('cuna');await tap(2.6,0.5);m=await find('cuna');ok('cuña calzando la torre izquierda: '+JSON.stringify(m),m.length===1&&m[0].x===2&&m[0].y===0.5);
 for(const [id,x] of [['iman',15],['pinchos',17],['brea',19.5]]){await pick(id);await tap(x,1);}
-await pick('almena',0,6);await tap(5.5,4.5);await pick('trapecio',0,7);await tap(14.5,2.5);
+await pick('almena',0,6);await tap(5.5,6);await pick('trapecio',0,7);await tap(22,2.5);await pick('escudo');await tap(14,1);await pick('muro');await tap(25,1);
 console.log(JSON.stringify(await p.evaluate(()=>RS._dbg.builder.L.pieces.map(q=>[RS.SHAPES[q.s].id,q.x,q.y,q.m]))));
 await p.screenshot({path:'shots/v07.png'});
-await p.evaluate(()=>document.querySelector('#b_test').click());await sleep(5000);ok('todo estable en la prueba',await p.evaluate(()=>RS._dbg.builder.stable));
-await p.evaluate(()=>{const b=RS._dbg.builder;b.cat='trap';b.setTool('place');});await sleep(300);
+await p.evaluate(()=>document.querySelector('#b_test').click());await sleep(5000);ok('todo estable en la prueba',await p.evaluate(()=>RS._dbg.builder.stable));console.log(await p.evaluate(()=>{const B=RS._dbg.builder;return JSON.stringify(Object.keys(B).filter(k=>/sim|stab|moved|why/i.test(k)).map(k=>[k,typeof B[k]]))}));
+await p.evaluate(()=>{const B=RS._dbg.builder;B.L.gems=[{x:13.5,y:RS.GEM_R,c:0}];B.L.pieces.push({s:RS.SHAPE_IDX.escudo,m:4,x:13.5,y:1});B.L.pieces=B.L.pieces.filter(q=>RS.SHAPES[q.s].id!=='iman');B.stable=true;document.querySelector('#b_siege').click();});await sleep(4000);
+await p.screenshot({path:'shots/v07_game.png'});
+const g=await p.evaluate(()=>{const G=RS._dbg.game;return G?{ties:G.phys.ties.length,tieOk:!!G.phys.ties[0].j,traps:G.phys.traps.map(t=>t.trap)}:null});ok('en el asedio: '+JSON.stringify(g),g&&g.tieOk);
 console.log(log.join('\n'));console.log('ERR',errs.join('|')||'ninguno');await b.close();})();

@@ -37,7 +37,7 @@ const sleep = (m) => new Promise(r => setTimeout(r, m));
   // ---- primer arranque: clan
   await tap('[data-go=start]'); await sleep(600); ok('primer arranque pide clan', await vis('clan'));
   ok('6 clanes', await p.evaluate(() => document.querySelectorAll('#clanlist .card').length === 6));
-  await p.evaluate(() => [...document.querySelectorAll('#clanlist .card')].find(c => c.textContent.includes('Norte')).click()); await sleep(300);
+  await p.evaluate(() => [...document.querySelectorAll('#clanlist .card')].find(c => (c.textContent.includes('Norte') || c.textContent.includes('North'))).click()); await sleep(300);
   await p.evaluate(() => { document.getElementById('fortname').value = 'Prueba'; }); await tap('#clanok'); await sleep(1500);
   ok('inicio tras elegir clan', await vis('home')); ok('clan Norte elegido', (await save()).clan === 'vikingo');
   // ---- ruleta diaria
