@@ -693,6 +693,7 @@
   document.addEventListener('pointerdown', function () { RS.Audio.init(); if (RS.Audio.music && RS.Audio.music.paused && S.vol.music > 0) RS.Audio.music.play().catch(function () {}); }, { once: false, passive: true });
 
   // ---------- arranque ----------
+  RS.T0 = RS.T0 || Date.now();
   RS.Audio.vol.music = S.vol.music; RS.Audio.vol.sfx = S.vol.sfx;
   fetch('img/atlas.json').then(function (r) { return r.json(); }).then(function (atlas) {
     RS.atlas = atlas;
@@ -700,6 +701,8 @@
     var names = core.filter(function (n) { return atlas[n]; }), done = 0;
     return Promise.all(names.map(function (n) { return RS.loadImg(n).then(function () { done++; $('loadfill').style.width = Math.round(done / names.length * 100) + '%'; }); }));
   }).then(function () { return document.fonts ? document.fonts.load('20px Lilita') : null; }).then(function () {
+    return new Promise(function (ok) { var w = 3000 - (Date.now() - RS.T0); setTimeout(ok, Math.max(0, w)); }); // la marca «nekgen» se ve entera (3 s)
+  }).then(function () {
     show('title'); if (RS.Ads) RS.Ads.init();
     RS.loadBg(S.clan || 'w1');
   });
