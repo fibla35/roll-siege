@@ -30,6 +30,8 @@ P=new RS.Phys({pieces:[{s:I.red,m:0,x:12,y:0.5}],gems:[]});run(P,60);P.time=2;u=
 // cadena vertical: amarrada al suelo
 var ps=[{s:I.cubo,m:1,x:1.5,y:0.5},{s:I.cubo,m:1,x:1.5,y:1.5},{s:I.cubo,m:1,x:1.5,y:2.5},{s:I.cubo,m:1,x:1.5,y:3.5},{s:I.tablon,m:0,x:3.5,y:4.25},{s:I.cadena,m:3,x:5,y:2,len:4,rot:1}];
 P=new RS.Phys({pieces:ps,gems:[]},{noWeld:true});run(P,60);var T=P.ties[0];chk('cadena vertical amarrada al suelo',T&&T.j&&(T.B.body===P.ground||T.A.body===P.ground));
+// péndulo: devuelve al armadillo hacia el cañón
+P=new RS.Phys({pieces:[{s:I.pendulo,m:3,x:12,y:1}],gems:[]});run(P,60);P.time=2;u=ball(P,6,1.2,14,0);run(P,30);chk('péndulo devuelve',u.body.getLinearVelocity().x<-3&&(P.traps[0].uses||0)===1,'vx '+u.body.getLinearVelocity().x.toFixed(2));
 // goma rebota
 function bounce(m){var P=new RS.Phys({pieces:[{s:I.bloque,m:m,x:10,y:0.5,}],gems:[]});run(P,60);P.time=2;var u=ball(P,10,4,0,-10);var mx=0;for(var i=0;i<90;i++){P.step(1/60);mx=Math.max(mx,u.body.getLinearVelocity().y);}return mx;}
 var g=bounce(6),pd=bounce(1);chk('goma rebota más',g>pd*2,'goma '+g.toFixed(1)+' piedra '+pd.toFixed(1));

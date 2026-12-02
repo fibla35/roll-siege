@@ -282,4 +282,7 @@ EN = {
 'Más duro que el hierro.': 'Tougher than iron.',
 'Cuesta ': 'Costs ',
 ' por pieza.': ' per piece.',
+'Péndulo de bola': 'Wrecking ball',
+'Cuando un armadillo se acerca, la bola de pinchos se balancea y lo devuelve hacia el cañón (2 golpes). Va sobre el suelo o encima de una pieza.': 'When an armadillo comes close, the spiked ball swings and knocks it back towards the cannon (2 hits). Goes on the ground or on top of a piece.',
+'¡Bolazo!': 'Smash!',
 }

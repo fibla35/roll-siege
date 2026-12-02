@@ -59,6 +59,9 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
     } else if (s.kind === 'step') {
       body.createFixture(pl.Box(1, 0.5, V(0, -0.5), 0), fd);
       body.createFixture(pl.Box(0.5, 0.5, V(flip ? -0.5 : 0.5, 0.5), 0), fd);
+    } else if (s.kind === 'pend') { // péndulo: base y poste sólidos; la bola no choca (empuja al armadillo con su golpe)
+      body.createFixture(pl.Box(1, 0.15, V(0, -0.85), 0), fd);
+      body.createFixture(pl.Box(0.2, 0.85, V(0.55, 0.1), 0), fd);
     } else if (s.kind === 'T') {
       body.createFixture(pl.Box(s.w / 2, 0.2, V(0, 0.3), 0), fd);
       body.createFixture(pl.Box(0.3, 0.3, V(0, -0.2), 0), fd);
@@ -447,6 +450,8 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
           b.applyForceToCenter(V(-dx / d * 40 * b.getMass() * km, (-dy / d * 40 - 25) * b.getMass() * km), true); // tira del armadillo hacia el imán y hacia abajo
         } else if (t.trap === 'net' && !t.used && d < 4 && dx < 0.5 && !u.netted) {
           t.used = true; t.fr = 0.5; u.netted = true; u.stopV = V(0, -1.5); u.mult = 0.15; self.events.push({ t: 'net', x: b.getPosition().x, y: b.getPosition().y }); // red: cae a plomo
+        } else if (t.trap === 'pendulum' && t.cd <= 0 && (t.uses || 0) < 2 && d < 2.6 && dx < 0.3) {
+          t.uses = (t.uses || 0) + 1; t.cd = 1.5; t.fr = 0.6; u.springV = V(-10, 3.5); u.mult = 0.3; self.events.push({ t: 'pendulum', x: b.getPosition().x, y: b.getPosition().y }); // bolazo hacia el cañón
         } else if (t.trap === 'spikes' && !t.up && d < 3.2) { t.up = 1; t.upT = 0;
         } else if (t.trap === 'tar' && Math.abs(dx) < 1 && dy > -0.3 && dy < 0.35 + u.r) {
           var tv = b.getLinearVelocity(); if (!u.tarred) { u.tarred = true; t.fr = 0.6; self.events.push({ t: 'tar', x: tp.x, y: tp.y }); }

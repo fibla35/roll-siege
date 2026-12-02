@@ -696,7 +696,7 @@
   RS.Audio.vol.music = S.vol.music; RS.Audio.vol.sfx = S.vol.sfx;
   fetch('img/atlas.json').then(function (r) { return r.json(); }).then(function (atlas) {
     RS.atlas = atlas;
-    var core = ['items', 'fx', 'pow', 'traps', 'siege', 'clouds', 'arm_master', 'arm_abil', 'arm2_master', 'arm2_abil', 'blk_bandido0', 'blk_bandido1', 'blk_bandido2', 'blk_bandido3', 'blk_new', 'shield', 'traps2', 'refs2'].concat(RS.clanSheets(S.clan));
+    var core = ['items', 'fx', 'pow', 'traps', 'siege', 'clouds', 'arm_master', 'arm_abil', 'arm2_master', 'arm2_abil', 'blk_bandido0', 'blk_bandido1', 'blk_bandido2', 'blk_bandido3', 'blk_new', 'shield', 'traps2', 'refs2', 'pendulum'].concat(RS.clanSheets(S.clan));
     var names = core.filter(function (n) { return atlas[n]; }), done = 0;
     return Promise.all(names.map(function (n) { return RS.loadImg(n).then(function () { done++; $('loadfill').style.width = Math.round(done / names.length * 100) + '%'; }); }));
   }).then(function () { return document.fonts ? document.fonts.load('20px Lilita') : null; }).then(function () {
