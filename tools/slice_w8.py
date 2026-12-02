@@ -26,23 +26,25 @@ def colsheet(name, upload, rows, per, scale=0.75):
             runs[gi:gi + 1] = [[a0, cut], [cut, b0]]
         assert len(runs) == per, (name, r, len(runs))
         for a, b in runs:
-            ys = np.where(m[:, a:b].any(1))[0]; rects.append([a, y0 + int(ys.min()), b - a, int(ys.max() - ys.min() + 1)])
+            ys = np.where(m[:, a:b].sum(1) > 3)[0]
+            runs_y = np.split(ys, np.where(np.diff(ys) > 1)[0] + 1); ys = max(runs_y, key=len)  # sin trozos de la fila vecina
+            xs = np.where(m[ys.min():ys.max() + 1, a:b].sum(0) > 0)[0]
+            rects.append([a + int(xs.min()), y0 + int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)])
     im = Image.fromarray(rgba, 'RGBA').resize((int(W * scale), int(H * scale)), Image.LANCZOS)
     im.save(os.path.join(OUT, name + '.webp'), 'WEBP', quality=88, method=6)
     ATLAS[name] = [[int(v * scale) for v in q] for q in rects]
 
-C = {'japon': ('45f83370', '8d22df76'), 'oeste': ('6972ae35', 'd1c395a8'), 'vikingo': ('30511882', 'e19cb0d0'),
-     'nilo': ('c8a81442', '8eb6ad00'), 'pirata': ('27573fa0', 'd38a3997'), 'azteca': ('3c8de665', '0ece8df5')}
+# segunda tanda (02-12-2026): todas las hojas de clan rehechas; la del Nilo ya trae el cuarto de círculo bien
+C = {'japon': ('c8d09a40', 'aa50e7fe'), 'oeste': ('4614462d', '46b3bf2d'), 'vikingo': ('06e7ddee', '5d522899'),
+     'nilo': ('7bbeca33', 'de1eabd9'), 'pirata': ('8f3b828c', '5e9e0b56'), 'azteca': ('d7669bfd', '2ed1e36a')}
 for k, (f, g) in C.items():
     colsheet('blk_new_' + k, f + '-image.png', 4, 8)
     colsheet('blk_' + k + '3', g + '-image.png', 4, 8)
 # péndulo: 3 fases con el mismo recorte (el poste no se mueve)
-colsheet('pendulum', 'df1e0517-image.png', 1, 3, scale=0.6)
-R = ATLAS['pendulum']; x0 = min(q[0] for q in R); y0 = min(q[1] for q in R); y1 = max(q[1] + q[3] for q in R)
-im = Image.open(os.path.join(OUT, 'pendulum.webp')); W = im.size[0]
-# cada fase ocupa un tercio: se recorta igual dentro de su tercio, alineado por el poste (borde derecho)
-rr = [max(q[0] + q[2] - W * i // 3 for i, q in enumerate(R))] ; ll = min(q[0] - W * i // 3 for i, q in enumerate(R))
-ATLAS['pendulum'] = [[W * i // 3 + ll, y0, rr[0] - ll, y1 - y0] for i in range(3)]
+colsheet('pendulum', 'd55deac2-image.png', 1, 3, scale=0.6)
+R = ATLAS['pendulum']; y0 = min(q[1] for q in R); y1 = max(q[1] + q[3] for q in R)
+W = Image.open(os.path.join(OUT, 'pendulum.webp')).size[0]
+ATLAS['pendulum'] = [[W * i // 3 + 4, y0, W // 3 - 8, y1 - y0] for i in range(3)]  # cada fase, su tercio entero: el poste queda en el mismo sitio
 A = json.load(open(os.path.join(OUT, 'atlas.json'))); A.update(ATLAS)
 json.dump(A, open(os.path.join(OUT, 'atlas.json'), 'w'))
 print({k: len(v) for k, v in ATLAS.items()})
