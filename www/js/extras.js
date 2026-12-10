@@ -107,6 +107,7 @@
     { id: 'league', txt: 'Gana {n} asedios de Liga', n: [1, 2, 3], rw: [70, 120, 180] },
     { id: 'stars3', txt: 'Consigue 3 estrellas en {n} niveles', n: [1, 3, 5], rw: [70, 120, 180] },
   ];
+  function sing(t) { return t.replace(/\b1 niveles/, '1 nivel').replace(/\b1 combos/, '1 combo').replace(/\b1 asedios/, '1 asedio'); } // «1 niveles» → «1 nivel»
   function dayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   E.daily = function () {
     var s = S(), k = dayKey();
@@ -115,7 +116,7 @@
       for (var i = 0; i < 3; i++) {
         var p = ids.splice(Math.floor(R() * ids.length), 1)[0], lv = i, arm = null;
         if (p.id === 'koarm') { var op = RS.ARMS.map(function (a, j) { return j; }).filter(function (j) { return E.armOpen(j); }); arm = op[Math.floor(R() * op.length)]; }
-        list.push({ id: p.id, goal: p.n[lv], rw: p.rw[lv], prog: 0, claimed: false, arm: arm, txt: p.txt.replace('{n}', p.n[lv]).replace('{arm}', arm != null ? RS.ARMS[arm].name : '') });
+        list.push({ id: p.id, goal: p.n[lv], rw: p.rw[lv], prog: 0, claimed: false, arm: arm, txt: sing(p.txt.replace('{n}', p.n[lv]).replace('{arm}', arm != null ? RS.ARMS[arm].name : '')) });
       }
       s.daily = { day: k, list: list, bonus: false }; save();
     }
@@ -153,7 +154,8 @@
     { id: 'ko100', name: 'Terror de los mapaches', d: 'Derriba 100 mapaches', rw: 200, chk: function (s) { return (s.st.ko || 0) >= 100; } },
     { id: 'ko500', name: 'Leyenda del asedio', d: 'Derriba 500 mapaches', rw: 500, chk: function (s) { return (s.st.ko || 0) >= 500; } },
     { id: 'boss1', name: 'Cazajefes', d: 'Vence a un jefe', rw: 100, chk: function (s) { return (s.st.boss || 0) >= 1; } },
-    { id: 'boss12', name: 'Rey de reyes', d: 'Vence a los 12 jefes', rw: 1000, chk: function (s) { for (var w = 1; w <= 12; w++) if (!s.stars[w + '-20']) return false; return true; } },
+    { id: 'boss12', name: 'Rey de reyes', d: 'Vence a los 12 jefes de tierra firme', rw: 1000, chk: function (s) { for (var w = 1; w <= 12; w++) if (!s.stars[w + '-20']) return false; return true; } },
+    { id: 'boss18', name: 'Terror de los mares', d: 'Vence a los 18 jefes, también los de los Mares Bandidos', rw: 1500, chk: function (s) { for (var w = 1; w <= 18; w++) if (!s.stars[w + '-20']) return false; return true; } },
     { id: 'one', name: 'Un solo disparo', d: 'Gana un nivel con un solo armadillo', rw: 150, chk: function (s) { return !!s.st.one; } },
     { id: 'combo5', name: 'Reacción en cadena', d: 'Haz un combo x5', rw: 120, chk: function (s) { return (s.st.comboMax || 0) >= 5; } },
     { id: 'combo10', name: 'Demolición total', d: 'Haz un combo x10', rw: 300, chk: function (s) { return (s.st.comboMax || 0) >= 10; } },
@@ -169,7 +171,7 @@
     { id: 'skin', name: 'A la moda', d: 'Consigue una skin', rw: 100, chk: function (s) { return s.skins.length > 0; } },
     { id: 'hard1', name: 'Sin piedad', d: 'Gana un nivel en modo difícil', rw: 150, chk: function (s) { return Object.keys(s.stars).some(function (k) { return k[0] === 'H'; }); } },
     { id: 'hardboss', name: 'Pesadilla', d: 'Vence a un jefe en modo difícil', rw: 400, chk: function (s) { return Object.keys(s.stars).some(function (k) { return /^H\d+-20$/.test(k); }); } },
-    { id: 'event', name: 'De temporada', d: 'Completa un evento entero', rw: 300, chk: function (s) { return !!(s.stars['ev:hal-10'] || s.stars['ev:nav-10']); } },
+    { id: 'event', name: 'De temporada', d: 'Completa un evento entero', rw: 300, chk: function (s) { return Object.keys(s.stars).some(function (k) { return /^ev:\w+-10$/.test(k); }); } }, // cualquier evento, también el Verano Pirata
     { id: 'multiko', name: 'Dos de un tiro', d: 'Tumba 2 mapaches con un solo armadillo', rw: 120, chk: function (s) { return (s.st.multiko || 0) >= 2; } },
     { id: 'collapse', name: '¡Derrumbe!', d: 'Rompe 8 piezas con un solo tiro', rw: 150, chk: function (s) { return (s.st.collapse || 0) >= 8; } },
     { id: 'mount', name: 'Rey de la montaña', d: 'Completa los 10 niveles de Montaña de un mundo', rw: 300, chk: function (s) { return Object.keys(s.stars).some(function (k) { return /^M\d+-10$/.test(k); }); } },

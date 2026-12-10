@@ -72,6 +72,7 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
     opts = opts || {};
     var self = this;
     this.world = new pl.World({ gravity: V(0, RS.PHYS.gravity) });
+    this.legacyShield = !!layout.legacyShield; // escudos de las fortalezas de la campaña: frenan como cuando se comprobaron los niveles
     this.blocks = []; this.ties = []; this.gems = []; this.balls = []; this.events = []; this.dead = []; this.joints = []; this.traps = []; this.shells = []; this.booms = [];
     this.time = 0; this.score = 0; this.destroyed = 0; this.totalValue = 0; this.destroyedValue = 0;
     this.noDamage = !!opts.noDamage;
@@ -100,6 +101,7 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
   RS.pieceMat = function (p) { var s = RS.SHAPES[p.s]; return s.mat != null ? s.mat : p.m; };
   Phys.prototype.addPiece = function (p, i) {
     var s = RS.SHAPES[p.s], mi = RS.pieceMat(p), m = RS.MATS[mi];
+    if (this.legacyShield && s.trap === 'shield') s = RS.LEGACY_SHIELD || (RS.LEGACY_SHIELD = { id: 'escudo', w: 1, h: 1, kind: 'box', cat: 'trap', trap: 'shield', mat: 4, sprite: s.sprite }); // la burbuja antigua (1×1 sólida) con la que se comprobaron los niveles
     if (s.tie) { this.ties.push({ p: p, s: s }); return null; } // cadenas y cuerdas: no son un cuerpo, atan a sus vecinas
     var b = this.world.createBody({ type: s.static ? 'static' : 'dynamic', position: V(p.x, p.y), angle: RS.rotAng(p) });
     addShapeFixtures(b, s, p.flip, { density: m.dens * (s.dens || 1), friction: m.fr, restitution: m.rest, isSensor: !!s.sensor });
@@ -441,9 +443,10 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
           sb.setLinearVelocity(V(ax / n * sp, ay / n * sp)); sb.setUserData({ shell: true });
           self.shells.push({ body: sb, t: 0 }); t.shots++; t.cd = 1.1; t.fr = 0.4;
           self.events.push({ t: 'turret', x: tp.x + ax / n * 0.8, y: tp.y + 0.2 + ay / n * 0.8, a: Math.atan2(ay, ax) });
-        } else if (t.trap === 'shield' && !t.popped && d < 1.5) {
+        } else if (t.trap === 'shield' && !t.popped && d < (self.legacyShield ? 2.3 : 1.5)) {
           t.popped = true; // la burbuja se gasta y se rompe; el generador apagado se queda
-          var ex = dx / (d || 1), ey = dy / (d || 1); b.setLinearVelocity(V(ex * 9 - 2, Math.max(3, ey * 6 + 4))); u.mult = 0.3; // rebota hacia fuera
+          if (self.legacyShield) { var sv = b.getLinearVelocity(); b.setLinearVelocity(V(sv.x * 0.2, sv.y * 0.2)); u.mult = 0.6; } // en la campaña: frena en seco
+          else { var ex = dx / (d || 1), ey = dy / (d || 1); b.setLinearVelocity(V(ex * 9 - 2, Math.max(3, ey * 6 + 4))); u.mult = 0.3; } // en tu fortaleza: rebota hacia fuera y protege la gema
           self.events.push({ t: 'shield', x: tp.x, y: tp.y });
         } else if (t.trap === 'magnet' && (t.energy == null ? (t.energy = 1.6) : t.energy) > 0 && d < 5 && d > 0.4) {
           var km = (1 - d / 5); t.energy -= dt; t.fr = 0.3;

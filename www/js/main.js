@@ -232,7 +232,7 @@
   function canDefend() { return S.layout && S.stable && S.layout.gems && S.layout.gems.length && S.layout.pieces.length; }
   function startLevel(w, n, skipPrep, boost) {
     var W = RS.WORLDS[w - 1];
-    if (n % 5 === 0 && n < 20 && canDefend()) {
+    if (n % 5 === 0 && n < 20 && canDefend() && !((S.defLoss || {})[w + '-' + n] >= 2)) { // tras 2 derrotas defendiendo, se juega el nivel normal para no atascarse
       var dl = ownLevel(); dl.arms = []; dl.w = w; dl.n = n; dl.racs = [];
       startGame(dl, { kind: 'camp', w: w, n: n, style: S.clan, bg: W.bg, music: 'RSM09', label: w + '-' + n + ' CONTRAATAQUE', defense: true });
       setTimeout(function () { toast('⚔ ¡Contraataque! Los mapaches atacan tu fortaleza. Lanzan 3 rocas: tócalas en el aire para desviarlas (2 veces)'); }, 600);
@@ -399,7 +399,8 @@
     } else {
       txt += '<br>' + (r.win ? 'Tu fortaleza ha caído: refuérzala.' : '¡Tu fortaleza ha resistido!');
     }
-    if (c.defense) txt = defTxt + (r.win ? '<br>¡Has defendido tu fortaleza! +' + (20 + r.stars * 15) + ' monedas' : '<br>Refuerza tu fortaleza en «Mi fortaleza» y vuelve a intentarlo.');
+    if (c.defense && !r.win) { S.defLoss = S.defLoss || {}; var dk = c.w + '-' + c.n; S.defLoss[dk] = (S.defLoss[dk] || 0) + 1; }
+    if (c.defense) txt = defTxt + (r.win ? '<br>¡Has defendido tu fortaleza! +' + (20 + r.stars * 15) + ' monedas' : S.defLoss[c.w + '-' + c.n] >= 2 ? '<br>Esta vez pasa tú al ataque: el próximo intento será el nivel normal.' : '<br>Refuerza tu fortaleza en «Mi fortaleza» y vuelve a intentarlo.');
     var parN = c.level && c.level.par;
     if (parN && !c.defense) txt += '<br>🎯 ★★★ con ' + parN + ' armadillo' + (parN > 1 ? 's' : '') + ' · has usado ' + r.used + (r.win && r.used > parN ? ' — ¡busca un tiro mejor!' : '');
     // vídeo con premio: al perder, un armadillo más para seguir; al ganar, monedas dobles

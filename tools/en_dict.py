@@ -285,4 +285,10 @@ EN = {
 'Péndulo de bola': 'Wrecking ball',
 'Cuando un armadillo se acerca, la bola de pinchos se balancea y lo devuelve hacia el cañón (2 golpes). Va sobre el suelo o encima de una pieza.': 'When an armadillo comes close, the spiked ball swings and knocks it back towards the cannon (2 hits). Goes on the ground or on top of a piece.',
 '¡Bolazo!': 'Smash!',
+'Vence a los 12 jefes de tierra firme': 'Beat the 12 mainland bosses',
+'Terror de los mares': 'Terror of the seas',
+'Vence a los 18 jefes, también los de los Mares Bandidos': 'Beat all 18 bosses, Bandit Seas included',
+'combo de x3 o más': 'combo of x3 or more',
+'asedio de Liga': 'League siege',
+'Esta vez pasa tú al ataque: el próximo intento será el nivel normal.': 'Your turn to attack: the next try will be the normal level.',
 }

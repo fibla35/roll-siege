@@ -210,7 +210,7 @@ var RS = typeof RS !== 'undefined' ? RS : require('./data.js');
     var tod = w === 15 ? 'night' : [6, 7, 11].indexOf(w) >= 0 ? null : n % 6 === 3 ? 'dusk' : n % 6 === 5 ? 'night' : null;
     if (weather === 'storm' && !tod) tod = 'dusk';
     if (boss) weather = w === 3 ? 'blizzard' : w === 4 || w === 9 || w === 12 || w === 15 || w === 17 || w === 18 ? WX[w] : 'storm';
-    return { par: par, w: w, n: n, boss: boss, weather: weather, tod: tod, pieces: B.pieces, gems: B.gems, racs: racs, wind: Math.round(wind * 10) / 10, arms: arms, end: boss ? x + 1.5 : x, stars: [1, three * 0.5, three * 0.8] };
+    return { legacyShield: true, par: par, w: w, n: n, boss: boss, weather: weather, tod: tod, pieces: B.pieces, gems: B.gems, racs: racs, wind: Math.round(wind * 10) / 10, arms: arms, end: boss ? x + 1.5 : x, stars: [1, three * 0.5, three * 0.8] };
   };
 
   // Modo difícil: un armadillo menos (salvo donde el test dice que haría el nivel imposible), mapaches más duros y más acciones
