@@ -1,0 +1,80 @@
+== ARMADILLOS ==
+referencia sin habilidad: daño 680 a mapaches 132
+OK   1 Bolo (slam) · daño 654 mapaches 123 KO 4 (mejor momento x=17) · sin habilidad 680/132
+OK   2 Triple (split) · daño 801 mapaches 109 KO 3 (mejor momento x=11) · sin habilidad 680/132
+OK   3 Taladro (drill) · daño 788 mapaches 94 KO 2 (mejor momento x=14) · sin habilidad 680/132
+OK   4 Petardo (boom) · daño 771 mapaches 121 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   5 Rebote (bounce) · daño 684 mapaches 132 KO 4 (mejor momento x=18.5) · sin habilidad 680/132
+OK   6 Imán (magnet) · daño 755 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   7 Gigante (grow) · daño 945 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   8 Bumerán (boomerang) · daño 167 mapaches 98 KO 2 (mejor momento x=18.5) · sin habilidad 680/132  ⚠ la habilidad rinde menos que no usarla
+OK   9 Hielo (freeze) · daño 680 mapaches 132 KO 4 (mejor momento x=8) · sin habilidad 680/132
+OK   10 Titán Acorazado (meteor) · daño 807 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   11 Armadillo Rayo (dash) · daño 536 mapaches 60 KO 2 (mejor momento x=17) · sin habilidad 680/132
+OK   12 Fantasma (ghost) · daño 167 mapaches 98 KO 2 (mejor momento x=18.5) · sin habilidad 680/132  ⚠ la habilidad rinde menos que no usarla
+OK   13 Pegote (stick) · daño 869 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   14 Tornado (tornado) · daño 881 mapaches 123 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   15 Burbuja (bubble) · daño 817 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   16 Katana (cut) · daño 517 mapaches 140 KO 3 (mejor momento x=15.5) · sin habilidad 680/132
+OK   17 Magma (magma) · daño 693 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   18 Espejo (mirror) · daño 802 mapaches 98 KO 3 (mejor momento x=15.5) · sin habilidad 680/132
+OK   19 Plomo (lead) · daño 680 mapaches 132 KO 4 (mejor momento x=14) · sin habilidad 680/132
+OK   20 Cohete (rocket) · daño 899 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   21 Liana (vine) · daño 680 mapaches 132 KO 4 (mejor momento x=8) · sin habilidad 680/132
+OK   22 Cristal (shard) · daño 725 mapaches 98 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   23 Astral (astral) · daño 939 mapaches 80 KO 3 (mejor momento x=18.5) · sin habilidad 680/132
+OK   24 Rey Armadillo (royal) · daño 680 mapaches 166 KO 4 (mejor momento x=18.5) · sin habilidad 680/132
+== MAPACHES ==
+OK   1 Bandido raso · vida 34 · golpe de frente quita 10.0 · tras el armadillo: vida 6
+OK   2 Bandido con casco · vida 80 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   3 Gordo · vida 60 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   4 Hondero · vida 34 · golpe de frente quita 10.0 · tras el armadillo: vida 6
+OK   5 Manitas · vida 40 · golpe de frente quita 10.0 · tras el armadillo: vida 1
+OK   6 Ladrón ágil · vida 30 · golpe de frente quita 10.0 · tras el armadillo: vida 12
+OK   7 Escudero · vida 60 · golpe de frente quita 3.5 (escudo) · tras el armadillo: vida 36
+OK   8 Bombardero · vida 40 · golpe de frente quita 10.0 · tras el armadillo: vida 1
+OK   9 Vigía · vida 34 · golpe de frente quita 10.0 · tras el armadillo: vida 6
+OK   10 Ninja · vida 40 · golpe de frente quita 10.0 · tras el armadillo: vida 14
+OK   11 Vaquero · vida 45 · golpe de frente quita 10.0 · tras el armadillo: vida 5
+OK   12 Guerrero azteca · vida 50 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   13 Pirata · vida 45 · golpe de frente quita 10.0 · tras el armadillo: vida 5
+OK   14 Minero · vida 70 · golpe de frente quita 10.0 · tras el armadillo: vida 20
+OK   15 Brujo del pantano · vida 36 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   16 Payaso de feria · vida 36 · golpe de frente quita 10.0 · tras el armadillo: vida 8
+OK   17 Aviador · vida 30 · golpe de frente quita 10.0 · vuela · tras el armadillo: K.O.
+OK   18 Guardia real · vida 110 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   19 Grumete · vida 34 · golpe de frente quita 10.0 · tras el armadillo: vida 6
+OK   20 Arponero · vida 40 · golpe de frente quita 10.0 · tras el armadillo: vida 0
+OK   21 Artillero · vida 45 · golpe de frente quita 10.0 · tras el armadillo: vida 0
+OK   22 Buzo · vida 90 · golpe de frente quita 10.0 · tras el armadillo: vida 26
+OK   23 Pirata del loro · vida 38 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   24 Contramaestre · vida 70 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   25 Mapache fantasma · vida 30 · golpe de frente quita 10.0 · tras el armadillo: vida 10
+OK   26 Mapache vampiro · vida 45 · golpe de frente quita 10.0 · tras el armadillo: vida 5
+OK   27 Mapache calabaza · vida 55 · golpe de frente quita 10.0 · tras el armadillo: vida 5
+OK   28 Elfo bandido · vida 34 · golpe de frente quita 10.0 · tras el armadillo: vida 6
+OK   29 Santa Mapache · vida 70 · golpe de frente quita 10.0 · tras el armadillo: K.O.
+OK   30 Mapache de nieve · vida 45 · golpe de frente quita 10.0 · tras el armadillo: vida 5
+== JEFES ==
+OK   jefe 1 Capitán Garra (repairAll) · vida 450 → 0 K.O.
+OK   jefe 2 Sultán Rapiña (sling) · vida 450 → 0 K.O.
+OK   jefe 3 Barbaescarcha (freezeCannon) · vida 450 → 0 K.O.
+OK   jefe 4 Magma Mapachón (bomb) · vida 450 → 0 K.O.
+OK   jefe 5 Almirante Bigotes (bomb) · vida 450 → 0 K.O.
+OK   jefe 6 Barón Neón (wardAll) · vida 450 → 0 K.O.
+OK   jefe 7 Bruja Ciénaga (wardAll) · vida 450 → 0 K.O.
+OK   jefe 8 Comandante Zepelín (bomb) · vida 450 → 0 K.O.
+OK   jefe 9 Capataz Cristal (repairAll) · vida 450 → 0 K.O.
+OK   jefe 10 Granjero Cosecha (sling) · vida 450 → 0 K.O.
+OK   jefe 11 Maestro de Pista (pie) · vida 450 → 0 K.O.
+OK   jefe 12 Rey Mapache (repairAll) · vida 450 → 0 K.O.
+OK   jefe 13 Lobo de Mar (bomb) · vida 450 → 0 K.O.
+OK   jefe 14 Reina Sirena (wardAll) · vida 450 → 0 K.O.
+OK   jefe 15 Rey del Kraken (repairAll) · vida 450 → 0 K.O.
+OK   jefe 16 Capitana Perla (sling) · vida 450 → 0 K.O.
+OK   jefe 17 Barbacalavera (bomb) · vida 450 → 0 K.O.
+OK   jefe 18 Almirante Espectro (freezeCannon) · vida 450 → 0 K.O.
+OK   jefe 19 Rey Calabaza (pie) · vida 450 → 0 K.O.
+OK   jefe 20 Yeti de las Nieves (freezeCannon) · vida 450 → 0 K.O.
+OK   jefe 21 Capitán Surfero (bomb) · vida 450 → 0 K.O.
+75 bien, 0 fallos

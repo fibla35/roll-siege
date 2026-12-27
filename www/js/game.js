@@ -213,7 +213,7 @@
     this.boost = this.o.boost || {};
     if (this.boost.extra) { var pool = [3, 2, 6, 8, 1]; this.queue.push({ arm: pool[Math.floor(Math.random() * pool.length)], used: false, freed: true }); }
     this.sel = 0; this.state = 'aim'; this.parts = []; this.pops = []; this.shake = 0;
-    this.defense = !!this.o.defense; if (this.defense) { this.state = 'dwait'; this.dT = -1.5; this.dShots = 3; this.intercepts = 2; }
+    this.random = level.challengeSeed != null ? RS.rng(level.challengeSeed) : Math.random; this.enemySide = 1; this.defense = !!this.o.defense; if (this.defense) { this.state = 'dwait'; this.dT = -1.5; this.dShots = level.resistance ? level.resistance.shots : 3; this.intercepts = level.resistance ? level.resistance.intercepts : 2; }
     this.aim = null; this.power = 0; this.angle = level.mortar ? 1.0 : 0.6; this.recoil = 0; this.fireAnim = 0; this.flightT = 0; this.settleT = 0;
     this.cannonX = 0; this.clouds = []; this.t = 0; this.paused = false; this.ended = false;
     for (var i = 0, nc = RS.gfx().clouds; i < nc; i++) this.clouds.push({ i: i % 8, x: Math.random() * 60 - 10, y: 9 + Math.random() * 6, v: 0.2 + Math.random() * 0.4, s: 2 + Math.random() * 2 });
@@ -226,7 +226,7 @@
   }
   RS.Game = Game;
 
-  Game.prototype.destroy = function () { this.dead = true; cancelAnimationFrame(this.raf); this.unbind(); if (RS.Audio.amb) RS.Audio.amb(null); };
+  Game.prototype.destroy = function () { this.dead = true; clearTimeout(this.endTimer); cancelAnimationFrame(this.raf); this.unbind(); if (RS.Audio.amb) RS.Audio.amb(null); };
 
   // ---------- clima y ambiente (partículas en pantalla) ----------
   var WXDEF = {
@@ -296,7 +296,7 @@
     this.camT = { x: this.cannonX - 3.5 + this.W / 2 / sc, y: 0, s: sc, lift: 0 };
     if (snap) this.cam = { x: this.camT.x, y: 0, s: sc, lift: 0 };
   };
-  Game.prototype.camMaxX = function () { return Math.max(this.camHomeX(), (this.level.end || 30) + 3 - this.W / 2 / this.cam.s); };
+  Game.prototype.camMaxX = function () { return Math.max(this.camHomeX(), (this.level.end || 30) + (this.level.resistance && this.level.resistance.rear ? 5 : 3) - this.W / 2 / this.cam.s); };
   Game.prototype.toS = function (x, y) { var c = this.cam; return { x: (x - c.x) * c.s + this.W / 2, y: this.H * 0.84 - (y - 0) * c.s + (c.y - this.H * 0.34 / c.s) * 0 }; };
   Game.prototype.sx = function (x) { return (x - this.cam.x) * this.cam.s + this.W / 2; };
   Game.prototype.sy = function (y) { return this.H * 0.86 - y * this.cam.s + this.camLift(); };
@@ -308,7 +308,7 @@
     var bw = 2.5, bh = bw / RS.spAspect(sheet, lv);
     var tl = 2.9, th = tl / RS.spAspect(sheet, 4 + lv);
     if (this.level.mortar) { tl = 2.1; th *= 1.45; } // mortero: tubo corto y ancho para tiros altos
-    var pivot = { x: this.cannonX + 0.1, y: bh * 0.78 };
+    var pivot = { x: this.cannonX + 0.1, y: 1.2 };
     var dir = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
     return { sheet: sheet, bw: bw, bh: bh, tl: tl, th: th, pivot: pivot, muzzle: { x: pivot.x + dir.x * tl * 0.56, y: pivot.y + dir.y * tl * 0.56 }, dir: dir };
   };
@@ -443,7 +443,7 @@
         this.state = 'settle'; this.settleT = 0;
       }
     } else if (this.state === 'dwait') {
-      this.dT += dt; this.camHome(false);
+      this.dT += dt; this.camHome(false); this.enemySide=this.level.resistance&&this.level.resistance.rear&&(this.level.resistance.shots-this.dShots)%3===2?-1:1; if(this.enemySide===-1)this.camT.x=this.camMaxX();
       if (this.dT > 1.2) this.enemyFire();
     } else if (this.state === 'enemy') {
       this.enemyT += dt; this.camHome(false); P.racs.forEach(function (r) { if (r.actT > 0) r.actT -= dt; });
@@ -472,12 +472,14 @@
   // contraataque: la catapulta de los mapaches dispara a tu fortaleza
   Game.prototype.enemyFire = function () {
     var P = this.phys, gems = P.gems.filter(function (g) { return !g.freed; }), g = this.cannonGeo();
-    var tgt = gems.length ? gems[Math.floor(Math.random() * gems.length)].body.getPosition() : { x: (this.level.end || 30) - 5, y: 1 };
-    var a = 0.62 + Math.random() * 0.25, mx = g.pivot.x + Math.cos(a) * 1.6, my = g.pivot.y + Math.sin(a) * 1.6;
-    var dx = tgt.x - mx, dy = tgt.y - my, den = 2 * Math.cos(a) * Math.cos(a) * (dx * Math.tan(a) - dy);
-    var v = den > 0 ? Math.sqrt(-RS.PHYS.gravity * dx * dx / den) : RS.PHYS.vMax * 0.8;
-    var pw = Math.min(1, v / RS.PHYS.vMax) * (0.93 + Math.random() * 0.12);
-    this.angle = a; var u = P.launch(0, { x: mx, y: my }, a, pw); u.enemy = true; u.used = true; u.mult = 1.5;
+    var spec=this.level.resistance, rand=spec?this.random:Math.random;
+    var tgt=gems.length?gems[Math.floor(rand()*gems.length)].body.getPosition():{x:(this.level.end||30)-5,y:1};
+    var side=spec&&spec.rear&&((spec.shots-this.dShots)%3===2)?-1:1; this.enemySide=side;
+    var a=.62+rand()*.25, base=side===1?g.pivot.x:(this.level.end||30)+3, mx=base+side*Math.cos(a)*1.6,my=g.pivot.y+Math.sin(a)*1.6;
+    var dx=Math.abs(tgt.x-mx),dy=tgt.y-my,den=2*Math.cos(a)**2*(dx*Math.tan(a)-dy);
+    var v=den>0?Math.sqrt(-RS.PHYS.gravity*dx*dx/den):RS.PHYS.vMax*.8;
+    var pw=Math.min(1,v/RS.PHYS.vMax)*(.93+rand()*.12),heavy=!!(spec&&(spec.boss||spec.mini)&&this.dShots===1);
+    this.angle=a;var u=P.launch(0,{x:mx,y:my},side===1?a:Math.PI-a,pw,heavy?{r:.67}:{});u.enemy=true;u.heavy=heavy;u.used=true;u.mult=spec?spec.damage*(heavy?1.35:1):1.5;
     this.dShots--; this.state = 'flight'; this.flightT = 0; this.recoil = 1; this.shake = 8 * this.dpr; RS.Audio.sfx('cannon', 0.8);
     if (this.o.onQueue) this.o.onQueue();
   };
@@ -560,8 +562,9 @@
     if (this.defense) { var gl = this.phys.gemsLeft(), gt = this.phys.gems.length || 1; stars = win ? Math.max(1, Math.round(3 * gl / gt)) : 0; score = 1000 * gl + 500 * this.intercepts; bonus = 0; }
     var destr = this.phys.totalValue ? this.phys.destroyedValue / this.phys.totalValue : 0;
     this.result = { used: this.queue.filter(function (q) { return q.used; }).length, win: win, stars: stars, score: score, bonus: bonus, left: left, destr: destr, racs: this.phys.racs.length, ko: this.phys.racs.filter(function (r) { return r.ko; }).length, gems: this.phys.gems.length, gemsGot: this.phys.gems.filter(function (g) { return g.freed; }).length };
+    if(this.defense){this.result.lostPieces=this.phys.blocks.filter(function(u){return u.dead||u.hp<u.hp0*.32;}).map(function(u){return u.idx;});this.result.lostGems=this.phys.gems.filter(function(u){return u.freed;}).map(function(u){return u.idx;});}
     RS.Audio.sfx(win ? 'star' : 'stone_hit', 0.6);
-    var self = this; setTimeout(function () { if (self.o.onEnd) self.o.onEnd(self.result); }, 900);
+    var self = this; this.endTimer = setTimeout(function () { if (!self.dead && self.o.onEnd) self.o.onEnd(self.result); }, 900);
   };
 
   // ---------- eventos de la física ----------
@@ -673,7 +676,7 @@
     // bolas
     this.phys.balls.forEach(function (u) {
       var p = u.body.getPosition(), r = u.r * s * 2.15;
-      if (u.enemy) { ctx.fillStyle = '#6b6158'; ctx.beginPath(); ctx.arc(self.sx(p.x), self.sy(p.y), u.r * s * 1.05, 0, TAU); ctx.fill(); ctx.fillStyle = '#8d8378'; ctx.beginPath(); ctx.arc(self.sx(p.x) - u.r * s * 0.3, self.sy(p.y) - u.r * s * 0.3, u.r * s * 0.35, 0, TAU); ctx.fill(); if (self.intercepts > 0) { ctx.strokeStyle = 'rgba(255,80,60,' + (0.5 + 0.4 * Math.sin(self.t * 12)) + ')'; ctx.lineWidth = 3 * self.dpr; ctx.beginPath(); ctx.arc(self.sx(p.x), self.sy(p.y), u.r * s * 2.2, 0, TAU); ctx.stroke(); } return; }
+      if (u.enemy) { ctx.fillStyle = u.heavy ? '#9a3924' : '#6b6158'; ctx.beginPath(); ctx.arc(self.sx(p.x), self.sy(p.y), u.r * s * 1.05, 0, TAU); ctx.fill(); ctx.fillStyle = '#8d8378'; ctx.beginPath(); ctx.arc(self.sx(p.x) - u.r * s * 0.3, self.sy(p.y) - u.r * s * 0.3, u.r * s * 0.35, 0, TAU); ctx.fill(); if (self.intercepts > 0) { ctx.strokeStyle = 'rgba(255,80,60,' + (0.5 + 0.4 * Math.sin(self.t * 12)) + ')'; ctx.lineWidth = 3 * self.dpr; ctx.beginPath(); ctx.arc(self.sx(p.x), self.sy(p.y), u.r * s * 2.2, 0, TAU); ctx.stroke(); } return; }
       if (u.fire && Math.random() < 0.6) self.parts.push({ fx: 'fx', fr: [1, 2, 3], x: p.x, y: p.y, w: u.r * 3, life: 0.3, t: 0 });
       if (u.drillT > 0) { ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#ffcf40'; ctx.lineWidth = 4 * self.dpr; ctx.beginPath(); ctx.arc(self.sx(p.x), self.sy(p.y), r * 0.6, self.t * 20, self.t * 20 + 4); ctx.stroke(); ctx.restore(); }
       if (u.magT > 0) { ctx.save(); ctx.globalAlpha = 0.4; ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 3 * self.dpr; for (var k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(self.sx(p.x), self.sy(p.y), r * (0.6 + k * 0.5 + (self.t * 2 % 0.5)), 0, TAU); ctx.stroke(); } ctx.restore(); }
@@ -750,10 +753,10 @@
       RS.drawSp(ctx, sh2, idx2, this.sx(this.cannonX - 2.1), this.sy(0.75), 1.5 * s * RS.spAspect(sh2, idx2), 1.5 * s);
     }
     if (this.defense) {
-      if (!this._gunner) this._gunner = { T: RS.RACS[0], w: 0.7, h: 0.9, idx: 0, koT: 0 };
+      if (!this._gunner) {var sp=this.level.resistance,boss=sp&&sp.boss,mini=sp&&sp.mini;this._gunner={T:RS.RACS[0],w:boss?1.4:mini?1:0.7,h:boss?1.8:mini?1.25:0.9,idx:0,t:0,koT:0,boss:!!boss,bi:boss?RS.bossIdx(1+(Math.floor(sp.wave/10)-1)%18):0};}
       this._gunner.actT = this.state === 'flight' && this.flightT < 0.6 ? 1 : 0;
-      RS.drawRac(ctx, this._gunner, this.sx(this.cannonX - 2.3), this.sy(0.45), 0, s, this.t);
-      if (RS.img.siege) { var cf = this.state === 'flight' && this.flightT < 0.5 ? 14 : this.state === 'dwait' && this.dT > 0.5 ? 13 : 12, ch = 2.2; RS.drawSp(ctx, 'siege', cf, this.sx(this.cannonX), this.sy(ch / 2), ch * RS.spAspect('siege', cf) * s, ch * s); return; }
+      RS.drawRac(ctx, this._gunner, this.sx(this.enemySide===-1?(this.level.end||30)+5:this.cannonX - 2.3), this.sy(this._gunner.h/2), 0, s, this.t);
+      if (RS.img.siege) { var cf = this.state === 'flight' && this.flightT < 0.5 ? 14 : this.state === 'dwait' && this.dT > 0.5 ? 13 : 12, ch = 2.2; RS.drawSp(ctx, 'siege', cf, this.sx(this.enemySide===-1?(this.level.end||30)+3:this.cannonX), this.sy(ch / 2), ch * RS.spAspect('siege', cf) * s, ch * s, 0, this.enemySide===-1); return; }
     }
     // tubo (gira al apuntar) y base
     var rc = this.recoil * 0.35, px = this.sx(g.pivot.x - g.dir.x * rc), py = this.sy(g.pivot.y - g.dir.y * rc);

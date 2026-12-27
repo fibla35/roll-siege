@@ -109,16 +109,34 @@
   ];
   function sing(t) { return t.replace(/\b1 niveles/, '1 nivel').replace(/\b1 combos/, '1 combo').replace(/\b1 asedios/, '1 asedio'); } // «1 niveles» → «1 nivel»
   function dayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  E.campaignCoins = function (previous, stars, boss, hard) {
+    return (20 + Math.max(0, stars - previous) * 15 + (boss && !previous ? 150 : 0)) * (hard ? 2 : 1);
+  };
   E.daily = function () {
     var s = S(), k = dayKey();
     if (!s.daily || s.daily.day !== k) {
-      var seed = k.split('-').reduce(function (a, b) { return a * 31 + +b; }, 7), R = RS.rng(seed), ids = POOL.slice(), list = [];
+      var seed = k.split('-').reduce(function (a, b) { return a * 31 + +b; }, 7), R = RS.rng(seed), ids = POOL.filter(function (p) { return p.id !== 'gem' || !E.canCollectCampaignGems || E.canCollectCampaignGems(); }), list = [];
       for (var i = 0; i < 3; i++) {
         var p = ids.splice(Math.floor(R() * ids.length), 1)[0], lv = i, arm = null;
         if (p.id === 'koarm') { var op = RS.ARMS.map(function (a, j) { return j; }).filter(function (j) { return E.armOpen(j); }); arm = op[Math.floor(R() * op.length)]; }
         list.push({ id: p.id, goal: p.n[lv], rw: p.rw[lv], prog: 0, claimed: false, arm: arm, txt: sing(p.txt.replace('{n}', p.n[lv]).replace('{arm}', arm != null ? RS.ARMS[arm].name : '')) });
       }
       s.daily = { day: k, list: list, bonus: false }; save();
+    }
+    // Migración de misión previa: no quitar premios completados ni progreso existente.
+    if (s.daily.list.some(function (m) { return m.id === 'gem' && !m.claimed && !m.prog; }) && E.canCollectCampaignGems && !E.canCollectCampaignGems()) {
+      var changed = false;
+      s.daily.list.forEach(function (m, i) {
+        if (m.id !== 'gem' || m.claimed || m.prog > 0) return;
+        var replacement = POOL.find(function (p) {
+          return ['win', 'ko', 'abil', 'stars3'].indexOf(p.id) >= 0 &&
+            !s.daily.list.some(function (q) { return q.id === p.id; });
+        });
+        if (!replacement) return;
+        m.id = replacement.id; m.goal = replacement.n[i]; m.arm = null;
+        m.txt = sing(replacement.txt.replace('{n}', m.goal)); changed = true;
+      });
+      if (changed) save();
     }
     return s.daily;
   };
@@ -160,7 +178,7 @@
     { id: 'combo5', name: 'Reacción en cadena', d: 'Haz un combo x5', rw: 120, chk: function (s) { return (s.st.comboMax || 0) >= 5; } },
     { id: 'combo10', name: 'Demolición total', d: 'Haz un combo x10', rw: 300, chk: function (s) { return (s.st.comboMax || 0) >= 10; } },
     { id: 'cage', name: 'Libertador', d: 'Libera un armadillo de una jaula', rw: 80, chk: function (s) { return (s.st.cage || 0) >= 1; } },
-    { id: 'def', name: 'Muralla firme', d: 'Defiende tu fortaleza en un contraataque', rw: 120, chk: function (s) { return (s.st.def || 0) >= 1; } },
+    { id: 'def', name: 'Muralla firme', d: 'Resiste una oleada o un contraataque', rw: 120, chk: function (s) { return (s.st.def || 0) >= 1; } },
     { id: 'league10', name: 'Campeón de Liga', d: 'Gana 10 asedios de Liga', rw: 250, chk: function (s) { return (s.st.league || 0) >= 10; } },
     { id: 'stars60', name: 'Lluvia de estrellas', d: 'Consigue 60 estrellas', rw: 200, chk: function (s) { return E.totalStars() >= 60; } },
     { id: 'stars300', name: 'Firmamento', d: 'Consigue 300 estrellas', rw: 600, chk: function (s) { return E.totalStars() >= 300; } },
@@ -223,7 +241,7 @@
       if (r.used === 1 && L.racs && L.racs.length) s.st.one = 1;
       if (L.weather === 'storm' || L.weather === 'blizzard') s.st.storm = 1;
       if (L.tod === 'night') s.st.night = 1;
-      if (ctx.kind === 'camp' && ctx.n === 20) { s.chests.push(ctx.w >= 7 ? 3 : 2); setTimeout(function () { toast('🎁 ¡Cofre ' + (ctx.w >= 7 ? 'legendario' : 'de oro') + ' gratis en la Tienda!'); }, 2400); }
+      if (ctx.kind === 'camp' && ctx.n === 20 && ctx.firstClear) { s.chests.push(ctx.w >= 7 ? 3 : 2); setTimeout(function () { toast('🎁 ¡Cofre ' + (ctx.w >= 7 ? 'legendario' : 'de oro') + ' gratis en la Tienda!'); }, 2400); }
     }
     save(); E.checkAch();
   };
@@ -244,7 +262,8 @@
         var have = s.boosts[B.id] || 0, d = document.createElement('button'); d.className = 'boost' + (sel[B.id] ? ' sel' : '');
         d.innerHTML = '<span class="bi">' + (B.img ? '<img src="img/ui/' + B.img + '.webp" alt="">' : B.ico) + '</span><b>' + B.name + '</b><span class="bd">' + B.d + '</span><span class="bp">' + (have ? '🎁 Tienes ' + have : '<img src="img/ui/coin.webp">' + B.price) + '</span>' + (sel[B.id] ? '<span class="chk">✔</span>' : '');
         d.onclick = function () {
-          if (!sel[B.id] && !have && s.coins < B.price) return toast('Te faltan ' + (B.price - s.coins) + ' monedas');
+          var selectedCost = E.BOOSTS.reduce(function (a, v) { return a + (sel[v.id] && !(s.boosts[v.id] > 0) ? v.price : 0); }, 0);
+          if (!sel[B.id] && !have && s.coins < selectedCost + B.price) return toast('Te faltan ' + (selectedCost + B.price - s.coins) + ' monedas');
           sel[B.id] = !sel[B.id]; RS.Audio.sfx('click'); draw();
         };
         box.appendChild(d);
@@ -254,6 +273,9 @@
     };
     draw(); $('prep').classList.add('show');
     var go = function (use) {
+      if (!$('prep').classList.contains('show')) return;
+      var total = E.BOOSTS.reduce(function (a, B) { return a + (use && sel[B.id] && !(s.boosts[B.id] > 0) ? B.price : 0); }, 0);
+      if (total > s.coins) return toast('Te faltan ' + (total - s.coins) + ' monedas');
       $('prep').classList.remove('show'); var b = {};
       if (use) E.BOOSTS.forEach(function (B) { if (!sel[B.id]) return; if (s.boosts[B.id] > 0) s.boosts[B.id]--; else { if (s.coins < B.price) return; s.coins -= B.price; } b[B.id] = true; });
       save(); cb(b);
@@ -273,7 +295,7 @@
     { ico: 'ico_coins', t: '200', w: 10, give: function (s) { s.coins += 200; return '+200 monedas'; } },
     { ico: 'ico_gem', t: '500', w: 3, give: function (s) { s.coins += 500; return '¡PREMIO GORDO! +500 monedas'; } },
     { ico: 'ico_extra', t: '', w: 8, give: function (s) { s.boosts.extra = (s.boosts.extra || 0) + 1; return '1 Armadillo extra'; } },
-    { ico: 'ico_cards', t: 'x4', w: 10, give: function (s) { var k = Math.floor(Math.random() * 6); s.cards[k] = (s.cards[k] || 0) + 4; return '4 cartas de ' + RS.ARMS[k].name; } },
+    { ico: 'ico_cards', t: 'x4', w: 10, give: function (s) { var unlocked = RS.ARMS.map(function (_, i) { return i; }).filter(function (i) { return E.armOpen(i); }); var k = unlocked[Math.floor(Math.random() * unlocked.length)] || 0; s.cards[k] = (s.cards[k] || 0) + 4; return '4 cartas de ' + RS.ARMS[k].name; } },
   ];
   function secMid(i) { var B = E.WHEEL_B, a0 = B[i], a1 = i + 1 < B.length ? B[i + 1] : B[0] + 360; return (a0 + a1) / 2 * Math.PI / 180; }
   function wimg(n) { if (!RS.img[n]) RS.loadImg(n, 'img/ui/' + n + '.webp'); return RS.img[n]; }
@@ -295,21 +317,32 @@
   E.UI_IMGS = ['wheel_disc', 'wheel_ptr', 'wheel_btn', 'ribbon2', 'ico_bag', 'ico_coins', 'ico_cards', 'ico_chest', 'ico_aim', 'ico_power', 'ico_extra', 'ico_gem', 'ico_events', 'ico_hal', 'ico_nav', 'ico_skin'];
   E.loadUI = function () { return Promise.all(E.UI_IMGS.map(function (n) { return RS.loadImg(n, 'img/ui/' + n + '.webp'); })); };
   E.wheelDue = function () { return S().wheelDay !== dayKey(); };
+  E.claimWheelPrize = function (k) {
+    var s = S();
+    if (!E.wheelDue() || !E.PRIZES[k]) return null;
+    s.boosts = s.boosts || {};
+    var txt = E.PRIZES[k].give(s);
+    s.wheelDay = dayKey();
+    save(); E.badges();
+    return txt;
+  };
   E.wheel = function () {
     var s = S(); s.boosts = s.boosts || {};
     E.loadUI().then(function () { drawWheel(0); }); $('wheel_res').textContent = 'Gira una vez al día'; $('wheel_spin').style.display = ''; $('wheel_ok').style.display = 'none';
     $('wheelm').classList.add('show');
     $('wheel_spin').onclick = function () {
       if (!E.wheelDue()) return;
-      $('wheel_spin').style.display = 'none'; s.wheelDay = dayKey(); save();
+      $('wheel_spin').style.display = 'none';
       var n = E.PRIZES.length, w = E.PRIZES.map(function (p) { return p.w; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = Math.random() * tot, k = 0;
       for (var i = 0; i < n; i++) { x -= w[i]; if (x < 0) { k = i; break; } }
+      // Entrega y marca el premio en el mismo guardado ANTES de animar.
+      var txt = E.claimWheelPrize(k); if (txt == null) return;
       var target = secMid(k) - Math.PI / 2 + (Math.random() - 0.5) * 0.25 + 2 * Math.PI * 6, t0 = performance.now(), dur = 3800, last = -1;
       (function anim(t) {
         var p = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - p, 3), r = target * e2; drawWheel(r);
         var seg = Math.floor(((r % (2 * Math.PI)) / (2 * Math.PI / n))); if (seg !== last) { last = seg; RS.Audio.sfx('click', 0.3); }
         if (p < 1) requestAnimationFrame(anim);
-        else { var txt = E.PRIZES[k].give(s); save(); RS.Audio.sfx('star'); RS.vib(80); $('wheel_res').textContent = '🎉 ' + txt; $('wheel_ok').style.display = ''; E.badges(); }
+        else { RS.Audio.sfx('star'); RS.vib(80); $('wheel_res').textContent = '🎉 ' + txt; $('wheel_ok').style.display = ''; E.badges(); }
       })(t0);
     };
     $('wheel_ok').onclick = function () { $('wheelm').classList.remove('show'); if (RS.curScreen() === 'home') RS.refreshHome(); };

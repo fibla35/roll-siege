@@ -9,3 +9,4 @@ android/capacitor-cordova-android-plugins/build/
 .idea/
 android/app/upload.jks
 *.jks
+shots/

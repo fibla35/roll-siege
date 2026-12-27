@@ -2,7 +2,7 @@ const puppeteer = require('puppeteer-core');const sleep=(m)=>new Promise(r=>setT
 (async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage();
 const errs=[];p.on('pageerror',e=>errs.push('ERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CON '+m.text())});p.on('requestfailed',r=>errs.push('REQ '+r.url()));
 await p.setViewport({width:960,height:444,deviceScaleFactor:2});
-await p.goto('http://localhost:8123/index.html');await p.evaluate(()=>localStorage.clear());await p.reload();
+await p.goto('http://localhost:8123/index.html?debug=1');await p.evaluate(()=>localStorage.clear());await p.reload();
 await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:30000});
 await p.evaluate(()=>{window.__sfx={};const o=RS.Audio.sfx;RS.Audio.sfx=function(n,v){__sfx[n]=(__sfx[n]||0)+1;return o.apply(this,arguments)};window.__mus=[];const op=RS.Audio.play;RS.Audio.play=function(c){__mus.push(c);return op.apply(this,arguments)};});
 const log=[];const ok=(n,c)=>log.push((c?'OK  ':'FAIL')+' '+n);

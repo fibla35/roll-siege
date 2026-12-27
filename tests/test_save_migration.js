@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+global.planck=require('../www/js/planck.min.js');const RS=require('../www/js/data');global.RS=RS;require('../www/js/phys');require('../www/js/levels');for(const f of ['builder','progress'])vm.runInThisContext(fs.readFileSync(__dirname+'/../www/js/'+f+'.js','utf8'));
+const P=RS.Progress, clone=x=>JSON.parse(JSON.stringify(x));
+let s={clan:'japon',name:'Mi fuerte',stars:{'1-1':3,'1-2':1,'H1-1':2,'M1-1':3,'ev:halloween-1':2},best:{'1-1':9500},coins:734,trophies:20,vol:{music:.2,sfx:.7},layout:{pieces:[{s:0,m:0,x:1,y:.5}],gems:[{x:3,y:.27,c:0}],sign:{name:'Mi fuerte',x:1,y:0}},stable:true,cards:{0:7},skins:[1],chests:[2],st:{ko:20},resistance:P.newRun(145),resistanceBest:0};
+let copy=clone(s),clean=P.clean(clone(s));for(let k of ['stars','best','coins','trophies','vol','layout','stable','cards','skins','chests','st'])assert.deepEqual(clean[k],copy[k],k);
+assert.deepEqual(P.nextCampaign(clean),{w:1,n:3});
+for(let w=1;w<=18;w++)for(let n=1;n<=20;n++)clean.stars[w+'-'+n]=3;
+assert.equal(P.nextCampaign(clean),null);
+let bad=P.clean({stars:null,best:[],coins:NaN,vol:{music:7,sfx:-1},clan:'invalid',layout:{},stable:true,cards:null,skins:{},resistance:{seed:10,layout:{pieces:[{s:999,m:0,x:2,y:1}],gems:[]},stable:true}});
+assert.equal(bad.coins,300);assert.deepEqual(bad.stars,{});assert.deepEqual(bad.vol,{music:1,sfx:0});assert.equal(bad.layout,null);assert.equal(bad.resistance.stable,false);assert.equal(bad.clan,null);
+let r=P.newRun(10);r.layout.pieces.push({s:10000,m:1,x:1,y:1});assert.equal(P.cleanRun(r).stable,false);
+console.log('OK: legacy saves, events, workshop, invalid data, continue campaign and resistance validation.');

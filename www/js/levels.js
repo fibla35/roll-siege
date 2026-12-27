@@ -120,6 +120,10 @@ var RS = typeof RS !== 'undefined' ? RS : require('./data.js');
     }
   };
   RS.par = function (w, n, hard) { if (!hard && RS.PAR7[w + '-' + n] != null && RS.isNew7(w, n)) return RS.PAR7[w + '-' + n]; var t = (hard ? RS.PAR_HARD : RS.PAR)[w]; return t ? +t[n - 1] || 0 : 0; };
+  // Dificultad normal selectiva: cada cambio tiene un tiro ganador comprobado.
+  // Los modos difícil, montaña, eventos y variantes no se modifican.
+  RS.NORMAL_HP = {"18-3":1.25,"13-12":1.25,"15-4":1.25,"9-1":1.25,"10-2":1.12,"11-4":1.25,"11-17":1.18,"5-8":1.12,"8-4":1.12,"1-6":1.18,"1-8":1.12,"2-4":1.18,"2-9":1.18,"2-17":1.18};
+  RS.NORMAL_GUARD = {"11-1":1,"15-17":1,"16-13":1,"17-7":1};
   RS.makeLevel = function (w, n, variant) {
     var std = variant === undefined;
     if (std && RS.LEVEL_FIX[w + '-' + n]) variant = RS.LEVEL_FIX[w + '-' + n];
@@ -197,7 +201,18 @@ var RS = typeof RS !== 'undefined' ? RS : require('./data.js');
     var pool = avail.slice(1); while (arms.length < count) { if (!pool.length) pool = avail.slice(); arms.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); }
     // la cola se ajusta al par: hay que pensar dónde dar (margen 2 en los mundos 1-2, 1 después; los jefes, uno más)
     var par = std ? RS.par(w, n) : 0;
-    if (par) arms = arms.slice(0, Math.max(2, Math.min(arms.length, par + (w <= 2 ? 2 : 1) + (boss ? 1 : 0))));
+    if (par) {
+      var target = Math.max(2, par + (w <= 2 ? 2 : 1) + (boss ? 1 : 0));
+      // Solo campaña normal: conserva los disparos originales y añade Bolo de reserva.
+      // No cambia la semilla, las piezas, los enemigos ni los modos ya comprobados.
+      if (!RS._noNew) while (arms.length < target) arms.push(0);
+      arms = arms.slice(0, target);
+    }
+    if(std && !RS._noNew){
+      var normalKey=w+'-'+n, hp=RS.NORMAL_HP[normalKey];
+      if(hp)racs.forEach(function(r){r.hpMul=hp;});
+      if(RS.NORMAL_GUARD[normalKey]){racs.push({x:x+.2,y:0,t:2,hpMul:1.15});x+=1.5;}
+    }
     var span = x - 17;
     var three = Math.round(span * 120 + racs.length * 2000 + (boss ? 8000 : 0) + B.gems.length * 1000);
     var wind = RS.WIND[w] ? RS.WIND[w] * (n % 2 ? 1 : -1) * (0.6 + R3() * 0.6) : 0;

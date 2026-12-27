@@ -30,7 +30,7 @@ const sleep = (m) => new Promise(r => setTimeout(r, m));
     await p.waitForFunction(() => document.getElementById('result').classList.contains('show'), { timeout: 15000 }).catch(() => {});
   };
 
-  await p.goto('http://localhost:8123/index.html');
+  await p.goto('http://localhost:8123/index.html?debug=1');
   await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => document.getElementById('title').classList.contains('show'), { timeout: 60000 });
   ok('sin errores al cargar', errs.length === 0); await sh('01_title');
@@ -48,7 +48,7 @@ const sleep = (m) => new Promise(r => setTimeout(r, m));
   await p.reload(); await p.waitForFunction(() => document.getElementById('title').classList.contains('show'), { timeout: 60000 });
   await tap('[data-go=start]'); await sleep(1500); ok('ruleta no repite el mismo día', !(await modal()).includes('wheelm'));
   // ---- pantallas del inicio con su atrás
-  for (const [go, id] of [['map', 'map'], ['build', 'build'], ['league', 'league'], ['arms', 'arms'], ['shop', 'shop'], ['missions', 'missions'], ['achievements', 'achievements'], ['events', 'events'], ['settings', 'settings']]) {
+  for (const [go, id] of [['map', 'map'], ['resistance', 'resistance'], ['league', 'league'], ['arms', 'arms'], ['shop', 'shop'], ['missions', 'missions'], ['achievements', 'achievements'], ['events', 'events'], ['settings', 'settings']]) {
     await tap('#home [data-go=' + go + ']'); await sleep(go === 'build' ? 2500 : 700);
     ok('abre ' + id, await vis(id)); await sh('03_' + id);
     if (go === 'build') await tap('#b_back'); else await tap('#' + id + ' .back'); await sleep(600);
@@ -93,7 +93,7 @@ const sleep = (m) => new Promise(r => setTimeout(r, m));
   await play(true); ok('1-4 ganado tumbando mapaches', await p.evaluate(() => !!RS.save.stars['1-4']));
   await closeModals();
   // ---- contraataque (nivel 5 con fortaleza guardada)
-  await p.evaluate(() => { const L = RS.makeLevel(3, 1); RS.save.layout = { pieces: L.pieces.map(q => Object.assign({}, q, { x: q.x - 12 })), gems: L.gems.map(g => Object.assign({}, g, { x: g.x - 12 })), deco: [], sign: null }; RS.save.stable = true; RS._dbg.startLevel(1, 5); });
+  await p.evaluate(() => { const L = RS.makeLevel(3, 1); RS.save.layout = { pieces: L.pieces.map(q => Object.assign({}, q, { x: q.x - 12 })), gems: L.gems.map(g => Object.assign({}, g, { x: g.x - 12 })), deco: [], sign: null }; RS.save.stable = true; RS.save.autoDefense = true; RS._dbg.startLevel(1, 5); });
   await sleep(3200); ok('nivel 5 es contraataque', await p.evaluate(() => document.getElementById('hud_lv').textContent.includes('CONTRAATAQUE'))); await sh('09_defense');
   await sleep(9000); await sh('09b_defense_fire'); await closeModals();
   // ---- liga
@@ -160,7 +160,7 @@ const sleep = (m) => new Promise(r => setTimeout(r, m));
   ok('derrumbe en el mismo nivel no da otro armadillo', mk.q2 === mk.q1); await sh('24_bonus'); await closeModals();
   // ---- zoom corto al primer impacto fuerte
   await p.evaluate(() => RS._dbg.startLevel(2, 6, true, {})); await sleep(3200);
-  const zs = await p.evaluate(() => { const g = RS._dbg.game; g.angle = 0.3; g.power = 1; g.fire(); return g.cam.s; });
+  const zs = await p.evaluate(() => { const g = RS._dbg.game; g.angle = 0.15; g.power = 1; g.fire(); return g.cam.s; });
   let zoomed = false; for (let i = 0; i < 30 && !zoomed; i++) { await sleep(100); zoomed = await p.evaluate(() => { const g = RS._dbg.game; return !!(g.focus && g.focus.z && g.focus.t > 0); }); }
   if (zoomed) await sh('25_impact_zoom');
   ok('zoom al primer impacto', zoomed); await sleep(1500);

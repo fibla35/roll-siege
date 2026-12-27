@@ -25,7 +25,7 @@
 
   function Builder(canvas, opts) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.o = opts;
-    this.clan = opts.clan; this.style = opts.clan; this.budget = opts.budget || 160;
+    this.limitW=opts.limitW||GW; this.limitH=opts.limitH||GH; this.gemCap=opts.gemCap==null?3:opts.gemCap; this.wave=opts.wave; this.clan = opts.clan; this.style = opts.clan; this.budget = opts.budget || 160;
     var L = opts.layout || { pieces: [], gems: [], deco: [], sign: null };
     this.L = JSON.parse(JSON.stringify(L)); this.L.deco = this.L.deco || []; this.L.gems = this.L.gems || [];
     this.shape = 0; this.mat = 0; this.rot = 0; this.flip = false; this.tool = 'place'; this.paint = 1; this.decoIdx = 0; this.tpl = 0;
@@ -217,7 +217,8 @@
   };
   Builder.prototype.why = function (p, extraCost) {
     var a = RS.pieceAABB(p), s = RS.SHAPES[p.s];
-    if (a.x0 < -0.01 || a.x1 > GW + 0.01 || a.y1 > GH + 0.01) return 'Fuera de la zona de construcción';
+    if(this.wave&&!RS.Progress.allowed(p,this.wave))return 'Desbloqueo en una oleada posterior';
+    if (a.x0 < -0.01 || a.x1 > this.limitW + 0.01 || a.y1 > this.limitH + 0.01 || (this.wave&&a.y0<-.01)) return 'Fuera de la zona de construcción';
     if (s.ground && a.y0 > 0.01) return 'Esta pieza solo va en el suelo';
     if (s.tie && (p.noTie || !p.len)) return (p.rot || 0) % 2 ? 'Ponla bajo un techo, con el suelo o una pieza debajo (de 1 a 6)' : 'Ponla entre dos paredes (de 1 a 6 de hueco)';
     var oa = RS.pieceOBB(p), diagA = p.rot === 2 || p.rot === 3, pa = RS.pieceParts(p);
@@ -257,7 +258,7 @@
   };
   Builder.prototype.moveGem = function (e) {
     var x = this.wx((e.clientX - RS.stage.x) * this.dpr), y = this.wy((e.clientY - RS.stage.y) * this.dpr - this.lift(e)), gx = Math.round(x * 2) / 2, gy = this.gemY(gx, y);
-    this.gemGhost = { x: gx, y: gy, bad: gx < 0.3 || gx > GW - 0.3 || this.gemBlocked(gx, gy) }; this.ghost = null;
+    this.gemGhost = { x: gx, y: gy, bad: gx < 0.3 || gx > this.limitW - 0.3 || gy>this.limitH-.3 || this.gemBlocked(gx, gy) }; this.ghost = null;
   };
   Builder.prototype.dropGem = function () {
     var gg = this.gemGhost, g = this.carryGem; this.drag = false; this.carryGem = null; this.gemGhost = null;
@@ -358,14 +359,14 @@
       this.snap(); hit.weld = !hit.weld; RS.Audio.sfx('metal_hit', 0.4); this.changed();
     } else if (this.tool === 'paint') { if (hit && !RS.SHAPES[hit.s].sprite) { this.snap(); hit.tint = RS.PAINTS[this.paint]; RS.Audio.sfx('pour', 0.4); this.changed(false); } }
     else if (this.tool === 'swap') {
-      if (!hit) return; if (RS.SHAPES[hit.s].mat != null) return this.toast('Esta pieza tiene material fijo');
+      if (!hit) return; if(this.wave&&!RS.Progress.allowed(Object.assign({},hit,{m:this.mat}),this.wave))return this.toast('Material no desbloqueado'); if (RS.SHAPES[hit.s].mat != null) return this.toast('Esta pieza tiene material fijo');
       var old = hit.m; hit.m = this.mat; var over = this.cost() > this.budget; hit.m = old;
       if (over) return this.toast('Sin puntos de construcción');
       this.snap(); hit.m = this.mat; RS.Audio.sfx('place', 0.5); this.changed();
     } else if (this.tool === 'gem') {
-      if (this.L.gems.length >= 3) return this.toast('Máximo 3 gemas');
+      if (this.L.gems.length >= this.gemCap) return this.toast('Máximo '+this.gemCap+' gemas');
       var gx = Math.round(x * 2) / 2, gy = this.gemY(gx, y);
-      if (this.gemBlocked(gx, gy)) return this.toast('Ponla en un hueco, no dentro de una pieza');
+      if (gx<.3||gx>this.limitW-.3||gy>this.limitH-.3||this.gemBlocked(gx, gy)) return this.toast('Ponla en un hueco, no dentro de una pieza');
       this.snap(); this.L.gems.push({ x: gx, y: gy, c: this.L.gems.length }); RS.Audio.sfx('gem', 0.5); this.changed();
     } else if (this.tool === 'deco') {
       this.snap(); this.L.deco.push({ d: this.decoIdx, x: Math.round(x * 2) / 2, y: Math.max(0, Math.round(y * 2) / 2 - 0.5), w: 1.6 }); RS.Audio.sfx('place', 0.5); this.changed(false);
@@ -424,7 +425,7 @@
     for (var gx = -12; gx <= GW + 12; gx += 0.5) { var X = this.sx(gx); if (X < -2 || X > W + 2) continue; ctx.strokeStyle = gx % 1 ? 'rgba(160,200,255,0.10)' : gx % 5 ? 'rgba(160,200,255,0.25)' : 'rgba(200,225,255,0.5)'; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, this.sy(0)); ctx.stroke(); }
     for (var gy = 0; gy <= GH + 8; gy += 0.5) { var Y = this.sy(gy); if (Y < 0) break; ctx.strokeStyle = gy % 1 ? 'rgba(160,200,255,0.10)' : gy % 5 ? 'rgba(160,200,255,0.25)' : 'rgba(200,225,255,0.5)'; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W, Y); ctx.stroke(); }
     ctx.fillStyle = '#0b2648'; ctx.fillRect(0, this.sy(0), W, H); ctx.strokeStyle = '#cfe4ff'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(0, this.sy(0)); ctx.lineTo(W, this.sy(0)); ctx.stroke();
-    ctx.setLineDash([8 * d, 6 * d]); ctx.strokeStyle = 'rgba(255,230,120,0.8)'; ctx.strokeRect(this.sx(0), this.sy(GH), GW * s, GH * s); ctx.setLineDash([]);
+    ctx.setLineDash([8 * d, 6 * d]); ctx.strokeStyle = 'rgba(255,230,120,0.8)'; ctx.strokeRect(this.sx(0), this.sy(this.limitH), this.limitW * s, this.limitH * s); ctx.setLineDash([]);
     ctx.fillStyle = '#cfe4ff'; ctx.font = (11 * d) + 'px Nunito, sans-serif'; ctx.textAlign = 'left';
     for (var hy = 1; hy <= GH; hy++) if (hy % 2 === 0) ctx.fillText(hy + ' m', this.sx(0) + 3 * d, this.sy(hy) + 12 * d);
     for (var wx = 0; wx <= GW; wx += 5) ctx.fillText(wx + '', this.sx(wx) + 2 * d, this.sy(0) + 14 * d);
@@ -462,7 +463,7 @@
     ctx.save(); ctx.lineWidth = 1;
     for (var gx = 0; gx <= GW; gx++) { ctx.strokeStyle = gx % 5 ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.32)'; ctx.beginPath(); ctx.moveTo(this.sx(gx), this.sy(0)); ctx.lineTo(this.sx(gx), this.sy(GH)); ctx.stroke(); }
     for (var gy = 0; gy <= GH; gy++) { ctx.strokeStyle = gy % 5 ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.32)'; ctx.beginPath(); ctx.moveTo(this.sx(0), this.sy(gy)); ctx.lineTo(this.sx(GW), this.sy(gy)); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(255,230,120,0.7)'; ctx.lineWidth = 2 * this.dpr; ctx.strokeRect(this.sx(0), this.sy(GH), GW * s, GH * s);
+    ctx.strokeStyle = 'rgba(255,230,120,0.7)'; ctx.lineWidth = 2 * this.dpr; ctx.strokeRect(this.sx(0), this.sy(this.limitH), this.limitW * s, this.limitH * s);
     ctx.fillStyle = 'rgba(255,240,200,0.9)'; ctx.font = (11 * this.dpr) + 'px Nunito, sans-serif'; ctx.textAlign = 'left';
     for (var hy = 2; hy <= GH; hy += 2) ctx.fillText(hy + ' m', this.sx(0) + 3 * this.dpr, this.sy(hy) + 12 * this.dpr);
     ctx.restore();

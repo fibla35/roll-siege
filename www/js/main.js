@@ -16,11 +16,19 @@
   var cv = $('cv');
   var KEY = 'rollsiege_v1';
   var DEF = { clan: null, name: '', stars: {}, best: {}, coins: 300, trophies: 0, unlockAll: false, layout: null, stable: false, musicStyle: 'mezcla', vol: { music: 0.6, sfx: 0.8 }, cannon: 0, rivalSeed: 1, defLog: [], seenHint: 0 };
-  var stored = {}; try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-  RS.save = Object.assign({}, DEF, stored);
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(RS.save)); } catch (e) {} }
+  var BACKUP_KEY=KEY+'_last_good';
+  function parseSave(raw){try{var o=JSON.parse(raw||'null');return o&&typeof o==='object'&&!Array.isArray(o)?o:null;}catch(e){return null;}}
+  var stored={};try{stored=parseSave(localStorage.getItem(KEY))||parseSave(localStorage.getItem(BACKUP_KEY))||{};}catch(e){}
+  RS.save=RS.Progress.clean(Object.assign({},DEF,stored));
+  function persist(){try{var previous=localStorage.getItem(KEY),next=JSON.stringify(RS.save);
+    // Primary write must succeed; old data is retained as best-effort recovery.
+    localStorage.setItem(KEY,next);
+    try{if(parseSave(previous)&&previous!==next)localStorage.setItem(BACKUP_KEY,previous);}catch(e){}
+    return true;}catch(e){console.warn('Roll Siege: no se pudo guardar la partida',e);return false;}}
   RS.persist = persist;
   var S = RS.save;
+  RS.devMode = /(?:^|[?&])debug=1(?:&|$)/.test(location.search);
+  if (!RS.devMode) S.unlockAll = false;
   RS.curScreen = function () { return cur; };
   RS.refreshHome = function () { $('h_coins').textContent = S.coins; };
 
@@ -38,7 +46,7 @@
     var o = RS.clanSheets(ctx.style).concat(RS.clanSheets(RS.save.clan), RS.armSheets((L.arms || []).concat([1, 0])));
     if (L.decoSheet) o.push(L.decoSheet);
     (L.racs || []).forEach(function (r) { if (r.boss) o.push('boss' + (Math.floor((r.bi != null ? r.bi : RS.bossIdx(r.w || L.w || 1)) / 3) + 1)); else o.push('rac' + (Math.floor((r.t || 0) / 3) + 1)); });
-    if (ctx.defense) o.push('rac1');
+    if (ctx.defense) {o.push('rac1');if(L.resistance&&L.resistance.boss)o.push('boss'+(Math.floor(RS.bossIdx(1+(Math.floor(L.resistance.wave/10)-1)%18)/3)+1));}
     return o;
   };
   RS.loadBg = function (k) { return Promise.all(['', '_mid', '_ground'].map(function (s) { return RS.loadImg('bg_' + k + s); })); };
@@ -56,8 +64,10 @@
   RS.toast = toast;
 
   // ---------- pantallas ----------
-  var cur = null, game = null, builder = null, ctxGame = null;
+  var cur = null, game = null, builder = null, ctxGame = null, gameRequest = 0, resBuild = false, buildRequest = 0;
   function show(id) {
+    if(id!=='build'){resBuild=false;buildRequest++;}
+    if (id !== 'hud') gameRequest++; // invalida una carga anterior si el jugador abandona la pantalla
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === id); });
     cur = id;
     if (id !== 'hud' && game) { game.destroy(); game = null; document.getElementById('tut').classList.remove('show'); RS.Extras._tut = null; }
@@ -82,8 +92,18 @@
   function levelOpen(w, n) { if (S.unlockAll) return true; if (!worldOpen(w)) return false; return n === 1 || !!S.stars[w + '-' + (n - 1)]; }
   function maxWorld() { var m = 1; for (var w = 2; w <= RS.WORLDS.length; w++) if (worldOpen(w)) m = w; return m; }
   function armOpen(i) { var a = RS.ARMS[i]; if (S.unlockAll) return true; if (a.rare === 3) return !!S.stars[(i >= 12 ? '12' : '6') + '-20']; return a.world <= maxWorld(); }
-  RS.Extras.armOpen = armOpen; RS.Extras.init();
-  function matOpen(m) { return S.unlockAll || RS.MATS[m].lvl <= maxWorld(); }
+  RS.Extras.armOpen = armOpen;
+  var gemMissionUnlocked = false;
+  RS.Extras.canCollectCampaignGems = function () {
+    if (gemMissionUnlocked) return true;
+    // Solo ofrecer la misión cuando existe un nivel normal accesible con gemas.
+    for (var w = 3; w <= maxWorld(); w++) for (var n = 1; n <= 20; n++) {
+      if (levelOpen(w, n) && RS.makeLevel(w, n).gems.length) return (gemMissionUnlocked = true);
+    }
+    return false;
+  };
+  RS.Extras.init();
+  function matOpen(m) { if(resBuild&&S.resistance)return RS.MATS[m].lvl<=RS.Progress.spec(S.resistance.wave).material; return S.unlockAll || RS.MATS[m].lvl <= maxWorld(); }
 
   var SCREENS = {};
   SCREENS.title = function () { RS.Audio.play('RSM01'); };
@@ -111,11 +131,14 @@
     RS.Audio.play('RSM01');
     $('home').style.backgroundImage = 'url(img/bg_' + S.clan + '.webp)';
     $('h_coins').textContent = S.coins; $('h_troph').textContent = S.trophies; $('h_stars').textContent = totalStars();
-    $('h_fname').textContent = S.name; RS.Extras.daily(); RS.Extras.badges();
+    var next=RS.Progress.nextCampaign(S);$('h_continue').textContent=next?'Continuar '+next.w+'-'+next.n:'Campaña completada';$('h_continue').disabled=!next;
+    $('h_fname').textContent = S.resistance&&!S.resistance.ended?'Oleada '+S.resistance.wave+' · continuar':'Construye y resiste oleadas'; RS.Extras.daily(); RS.Extras.badges();
     var liveEv = Object.keys(RS.EVENTS).filter(function (e) { return RS.eventActive(e); })[0];
     $('hb_evi').src = 'img/ui/' + (liveEv ? RS.EVENTS[liveEv].ico : 'ico_events') + '.webp'; $('hb_ev').style.display = liveEv && !S.stars[evKey(liveEv, 10)] ? 'block' : 'none';
     if (RS.Extras.wheelDue()) setTimeout(function () { if (cur === 'home' && !document.querySelector('.modal.show')) RS.Extras.wheel(); }, 700);
   };
+
+  $('h_continue').onclick=function(){var n=RS.Progress.nextCampaign(S);if(n){curWorld=n.w;startLevel(n.w,n.n);}};
 
   // ---------- mapa ----------
   var MAPS = { 1: { img: 'map.webp', pos: [[24.4, 34], [39.4, 37.5], [53.3, 36], [66.7, 33], [79.4, 41], [91, 29]] },
@@ -189,7 +212,7 @@
       var open = levelOpen(curWorld, n), st = S.stars[curWorld + '-' + n] || 0, b = document.createElement('button');
       b.className = 'lv' + (n === 20 ? ' boss' : '') + (open ? '' : ' locked');
       var stars = ''; for (var i = 0; i < 3; i++) stars += '<img src="img/ui/star' + (i < st ? 1 : 0) + '.webp">';
-      b.innerHTML = (n === 20 ? '☠' : (n % 5 === 0 && canDefend()) ? '⚔' : n) + (open ? '<div class="st">' + stars + '</div>' : '');
+      b.innerHTML = (n === 20 ? '☠' : (S.autoDefense===true && n%5===0 && n<20 && canDefend()) ? '⚔' : n) + (open ? '<div class="st">' + stars + '</div>' : '');
       b.onclick = function () { if (!open) return toast('Supera el nivel anterior'); RS.Audio.sfx('click'); startLevel(curWorld, n); };
       g.appendChild(b);
     })(n);
@@ -197,27 +220,32 @@
 
   // ---------- partida ----------
   function startGame(level, ctx) {
-    ctxGame = ctx; ctxGame.level = level; ctxGame.coins0 = S.coins;
+    var request = ++gameRequest;
+    if (game) { game.destroy(); game = null; }
     var bgKey = ctx.bg;
     Promise.all([RS.loadBg(bgKey), RS.need(RS.levelSheets(level, ctx))]).then(function () {
+      if (request !== gameRequest) return;
+      ctxGame = ctx; ctx.level = level;
       show('hud');
       $('hud_lv').textContent = ctx.label;
       if (game) game.destroy();
       game = new RS.Game(cv, level, {
-        style: ctx.style, clan: S.clan, bg: bgKey, cannonLvl: S.cannon, defense: !!ctx.defense, boost: ctx.boost || {},
-        onQueue: drawQueue, onTick: hudTick, onEnd: onEnd, onStat: function (k, v) { RS.Extras.stat(k, v); },
+        style: ctx.style, clan: S.clan, bg: bgKey, cannonLvl: ctx.kind==='resistance'?0:S.cannon, defense: !!ctx.defense, boost: ctx.boost || {},
+        onQueue: drawQueue, onTick: hudTick, onEnd: onEnd, onStat: function (k, v) { if(ctx.kind!=='resistance')RS.Extras.stat(k, v); },
         onAbility: function () { $('hint').style.opacity = 0; },
         onDebuff: function (t) { var el = $('debuff'); if (!t) $('splat').classList.remove('show'); if (t) { el.textContent = t; el.classList.add('show'); } else el.classList.remove('show'); },
         onSplat: function (on) { var el = $('splat'); if (on) { el.innerHTML = ''; for (var i = 0; i < 5; i++) { var sp = document.createElement('i'); sp.style.left = (10 + Math.random() * 70) + '%'; sp.style.top = (15 + Math.random() * 55) + '%'; sp.style.transform = 'scale(' + (0.7 + Math.random() * 0.8) + ') rotate(' + Math.random() * 360 + 'deg)'; el.appendChild(sp); } el.classList.add('show'); toast('🥧 ¡Tartazo! Se limpia al disparar'); } else el.classList.remove('show'); },
         onAim: function () { clearTimeout(armTip.t); $('armtip').classList.remove('show'); $('hint').style.opacity = 0; },
       });
       drawQueue();
-      $('hint').style.opacity = S.seenHint < 3 ? 1 : 0;
-      if (S.seenHint < 3) { S.seenHint++; persist(); setTimeout(function () { $('hint').style.opacity = 0; }, 6000); }
+      $('hint').textContent=ctx.defense?'Toca las rocas en el aire para desviarlas. Protege al menos una gema.':'Arrastra hacia atrás para cargar pólvora · suelta para disparar · toca en el aire para la habilidad · pellizca para acercar';
+      $('hint').style.opacity=ctx.defense?1:S.seenHint<3?1:0;
+      if(ctx.defense||S.seenHint<3){if(!ctx.defense){S.seenHint++;persist();}setTimeout(function(){if(ctxGame===ctx)$('hint').style.opacity=0;},6000);}
+      $('p_retry').style.display=ctx.kind==='resistance'?'none':'';
       $('debuff').classList.remove('show'); $('splat').classList.remove('show');
       if (level.racs && level.racs.length && !S.seenRacs && !(ctx.kind === 'camp' && ctx.w === 1 && ctx.n === 1)) { S.seenRacs = 1; persist(); setTimeout(function () { toast('🦝 ¡Derriba a todos los mapaches! Las gemas son premio extra'); }, 1800); }
       RS.Audio.play(ctx.music);
-    });
+    }).catch(function(e){if(request===gameRequest){console.warn(e);toast('No se pudo cargar la partida');if(ctx.kind==='resistance')show('resistance');}});
   }
   // música de partida: la del mundo y, entre medias, DnB animadas que van rotando
   var DNB_POOL = ['RSM15', 'RSM16', 'RSM17', 'RSM18', 'RSM19', 'RSM20'];
@@ -232,7 +260,7 @@
   function canDefend() { return S.layout && S.stable && S.layout.gems && S.layout.gems.length && S.layout.pieces.length; }
   function startLevel(w, n, skipPrep, boost) {
     var W = RS.WORLDS[w - 1];
-    if (n % 5 === 0 && n < 20 && canDefend() && !((S.defLoss || {})[w + '-' + n] >= 2)) { // tras 2 derrotas defendiendo, se juega el nivel normal para no atascarse
+    if (S.autoDefense===true && n % 5 === 0 && n < 20 && canDefend() && !((S.defLoss || {})[w + '-' + n] >= 2)) { // tras 2 derrotas defendiendo, se juega el nivel normal para no atascarse
       var dl = ownLevel(); dl.arms = []; dl.w = w; dl.n = n; dl.racs = [];
       startGame(dl, { kind: 'camp', w: w, n: n, style: S.clan, bg: W.bg, music: 'RSM09', label: w + '-' + n + ' CONTRAATAQUE', defense: true });
       setTimeout(function () { toast('⚔ ¡Contraataque! Los mapaches atacan tu fortaleza. Lanzan 3 rocas: tócalas en el aire para desviarlas (2 veces)'); }, 600);
@@ -326,7 +354,7 @@
   }
   var lastScore = -1;
   function hudTick() {
-    if (!game) return; RS.Extras.tutTick(game);
+    if (!game) return; if(!game.defense)RS.Extras.tutTick(game); $('hud_defense').style.display=game.defense?'':'none';if(game.defense)$('hud_defense').textContent='Rocas '+game.dShots+' · Desvíos '+game.intercepts;
     var sc = game.phys.score; if (sc !== lastScore) { lastScore = sc; $('hud_score').textContent = sc.toLocaleString('es'); }
     $('hud_gems').textContent = game.phys.gemsLeft();
     var nr = game.phys.racs.length; $('hud_racp').style.display = nr ? '' : 'none'; if (nr) $('hud_racs').textContent = game.phys.racsLeft();
@@ -339,11 +367,13 @@
   $('p_mus').onclick = function () { S.vol.music = S.vol.music ? 0 : 0.6; RS.Audio.setVol('music', S.vol.music); persist(); syncAudioBtns(); };
   $('p_next').onclick = function () { RS.Audio.init(); nextTrack(); };
   $('p_snd').onclick = function () { S.vol.sfx = S.vol.sfx ? 0 : 0.8; RS.Audio.setVol('sfx', S.vol.sfx); persist(); syncAudioBtns(); };
-  function retry() { var c = ctxGame; if (c.defense || c.kind === 'camp') return startLevel(c.w, c.n); if (c.kind === 'event') return startEvent(c.ev, c.n, true, {}); if (c.kind === 'hard') return startHard(c.w, c.n, true, {}); if (c.kind === 'mount') return startMount(c.w, c.n, true, {}); if (c.kind === 'league') return startLeague(); startGame(c.kind === 'camp' ? RS.makeLevel(c.w, c.n) : c.kind === 'league' ? rivalLevel() : ownLevel(), c); }
-  function back() { var k = ctxGame && ctxGame.kind; show(k === 'camp' || k === 'hard' || k === 'mount' ? 'levels' : k === 'event' ? 'events' : k === 'league' ? 'league' : 'build'); }
+  function retry() { var c = ctxGame; if(c.kind==='resistance')return startResistanceWave(); if (c.defense || c.kind === 'camp') return startLevel(c.w, c.n); if (c.kind === 'event') return startEvent(c.ev, c.n, true, {}); if (c.kind === 'hard') return startHard(c.w, c.n, true, {}); if (c.kind === 'mount') return startMount(c.w, c.n, true, {}); if (c.kind === 'league') return startLeague(); startGame(c.kind === 'camp' ? RS.makeLevel(c.w, c.n) : c.kind === 'league' ? rivalLevel() : ownLevel(), c); }
+  function back() { var k = ctxGame && ctxGame.kind; show(k==='resistance'?'resistance':k === 'camp' || k === 'hard' || k === 'mount' ? 'levels' : k === 'event' ? 'events' : k === 'league' ? 'league' : 'build'); }
 
   function onEnd(r) {
-    var c = ctxGame, txt = ''; $('hint').style.opacity = 0; $('armtip').classList.remove('show');
+    if(!ctxGame)return;if(ctxGame.kind==='resistance')return resistanceResult(ctxGame,r);
+    $('r_retry').style.display=''; $('r_next').innerHTML='<img src="img/ui/i_next.webp">';
+    var c = ctxGame, txt = '', balanceBefore = S.coins; $('hint').style.opacity = 0; $('armtip').classList.remove('show');
     RS.Audio.play(r.win ? 'RSM14_victoria' : 'RSM14_derrota', { once: true });
     $('r_title').src = 'img/ui/' + (r.win ? 't_victoria' : 't_derrota') + '.webp';
     $('r_title_txt').textContent = r.win ? 'VICTORY!' : 'DEFEAT'; $('r_title_txt').className = 'rtitle_txt' + (r.win ? '' : ' lose');
@@ -360,11 +390,12 @@
     if (c.kind === 'camp') {
       var k = c.w + '-' + c.n;
       if (r.win) {
-        var prev = S.stars[k] || 0, coins = 20 + (r.stars - prev > 0 ? (r.stars - prev) * 15 : 0) + (c.n === 20 ? 150 : 0);
+        var prev = S.stars[k] || 0, coins = RS.Extras.campaignCoins(prev, r.stars, c.n === 20, false);
+        c.firstClear = !prev;
         S.stars[k] = Math.max(prev, r.stars); S.coins += coins; txt += '<br>+' + coins + ' monedas';
         if ((S.best[k] || 0) < r.score) { S.best[k] = r.score; if (prev) txt += '<br>¡Nuevo récord!'; }
         if (c.n < 20 || c.w < RS.WORLDS.length) $('r_next').style.display = '';
-        if (c.n === 20 && c.w < RS.WORLDS.length) txt += '<br>¡Mundo ' + (c.w + 1) + ' desbloqueado!';
+        if (c.n === 20 && c.w < RS.WORLDS.length && c.firstClear) txt += '<br>¡Mundo ' + (c.w + 1) + ' desbloqueado!';
       } else txt += '<br>Te quedaste sin armadillos. ¡Prueba otro orden o rompe una jaula para tener uno más!';
     } else if (c.kind === 'mount') {
       var mk = 'M' + c.w + '-' + c.n;
@@ -376,7 +407,7 @@
     } else if (c.kind === 'hard') {
       var hk = 'H' + c.w + '-' + c.n;
       if (r.win) {
-        var hp0 = S.stars[hk] || 0, hc = 2 * (20 + (r.stars - hp0 > 0 ? (r.stars - hp0) * 15 : 0) + (c.n === 20 ? 150 : 0));
+        var hp0 = S.stars[hk] || 0, hc = RS.Extras.campaignCoins(hp0, r.stars, c.n === 20, true);
         S.stars[hk] = Math.max(hp0, r.stars); S.coins += hc; txt += '<br>💀 Monedas dobles: +' + hc;
         if (c.n === 20 && !hp0) { S.chests.push(3); txt += '<br>🎁 ¡Cofre legendario en la Tienda!'; }
         if (c.n < 20) $('r_next').style.display = '';
@@ -400,16 +431,16 @@
       txt += '<br>' + (r.win ? 'Tu fortaleza ha caído: refuérzala.' : '¡Tu fortaleza ha resistido!');
     }
     if (c.defense && !r.win) { S.defLoss = S.defLoss || {}; var dk = c.w + '-' + c.n; S.defLoss[dk] = (S.defLoss[dk] || 0) + 1; }
-    if (c.defense) txt = defTxt + (r.win ? '<br>¡Has defendido tu fortaleza! +' + (20 + r.stars * 15) + ' monedas' : S.defLoss[c.w + '-' + c.n] >= 2 ? '<br>Esta vez pasa tú al ataque: el próximo intento será el nivel normal.' : '<br>Refuerza tu fortaleza en «Mi fortaleza» y vuelve a intentarlo.');
+    if (c.defense) txt = defTxt + (r.win ? '<br>¡Has defendido tu fortaleza! +' + (S.coins - balanceBefore) + ' monedas' : S.defLoss[c.w + '-' + c.n] >= 2 ? '<br>Esta vez pasa tú al ataque: el próximo intento será el nivel normal.' : '<br>Refuerza tu fortaleza en «Mi fortaleza» y vuelve a intentarlo.');
     var parN = c.level && c.level.par;
     if (parN && !c.defense) txt += '<br>🎯 ★★★ con ' + parN + ' armadillo' + (parN > 1 ? 's' : '') + ' · has usado ' + r.used + (r.win && r.used > parN ? ' — ¡busca un tiro mejor!' : '');
     // vídeo con premio: al perder, un armadillo más para seguir; al ganar, monedas dobles
-    var adB = $('r_ad'), coinsWon = S.coins - (c.coins0 != null ? c.coins0 : S.coins); adB.style.display = 'none';
+    var adB = $('r_ad'), coinsWon = Math.max(0, S.coins - balanceBefore); adB.style.display = 'none';
     if (!c.defense && c.kind !== 'league' && c.kind !== 'own') {
       if (!r.win && !c.revived) { adB.textContent = RS.t ? RS.t('Ver vídeo: +1 armadillo') : 'Ver vídeo: +1 armadillo'; adB.style.display = ''; adB.onclick = function () {
-        RS.Ads.reward().then(function (ok) { if (!ok || !game) return; c.revived = true; $('result').classList.remove('show'); game.revive(); RS.Audio.play(c.music); toast('Premio por ver el vídeo'); }); }; }
+        RS.Ads.reward().then(function (ok) { if (!ok || !game || ctxGame !== c || c.revived) return; c.revived = true; $('result').classList.remove('show'); game.revive(); RS.Audio.play(c.music); toast('Premio por ver el vídeo'); }); }; }
       else if (r.win && coinsWon > 0 && !c.doubled) { adB.textContent = RS.t ? RS.t('Ver vídeo: monedas x2') : 'Ver vídeo: monedas x2'; adB.style.display = ''; adB.onclick = function () {
-        RS.Ads.reward().then(function (ok) { if (!ok) return; c.doubled = true; S.coins += coinsWon; persist(); adB.style.display = 'none'; toast('+' + coinsWon + ' monedas'); }); }; }
+        RS.Ads.reward().then(function (ok) { if (!ok || ctxGame !== c || c.doubled) return; c.doubled = true; S.coins += coinsWon; persist(); adB.style.display = 'none'; toast('+' + coinsWon + ' monedas'); }); }; }
     }
     persist(); RS.Extras.levelEnd(c, r);
     $('r_text').innerHTML = txt; $('result').classList.add('show');
@@ -418,6 +449,7 @@
   $('r_back').onclick = function () { $('result').classList.remove('show'); back(); };
   $('r_next').onclick = function () {
     $('result').classList.remove('show'); var c = ctxGame;
+    if(c.kind==='resistance')return show('resistance');
     if (c.kind === 'camp') { var w = c.w, n = c.n + 1; if (n > 20) { w++; n = 1; } curWorld = w; startLevel(w, n); }
     else if (c.kind === 'event') startEvent(c.ev, c.n + 1);
     else if (c.kind === 'hard') startHard(c.w, c.n + 1);
@@ -453,15 +485,15 @@
     var r = RS.makeRival(S.rivalSeed, S.trophies), c = RS.CLANS[r.clan];
     $('l_rival').innerHTML = '<canvas id="l_cv"></canvas><div><b>' + r.name + '</b>' + c.name + '<br>🏆 ' + r.trophies + '<br>Botín: hasta ' + r.loot + ' monedas<br>Gemas: ' + r.gems.length + '</div>';
     RS.need(RS.clanSheets(r.clan)).then(function () { if (cur === 'league') miniDraw($('l_cv'), r, r.clan); });
-    $('l_def').textContent = S.layout && S.stable ? 'Tu fortaleza "' + S.name + '" está publicada en la liga. (Las defensas contra otros jugadores llegarán con el servidor online.)' : 'Construye y guarda tu fortaleza estable para que otros jugadores puedan asaltarla.';
+    $('l_def').textContent = S.layout && S.stable ? 'Tu fortaleza está guardada. Liga local contra rivales controlados por el juego.' : 'Construye y guarda tu fortaleza. La liga actual es contra rivales controlados por el juego.';
   };
   $('l_next').onclick = function () { S.rivalSeed++; persist(); RS.Audio.sfx('whoosh'); SCREENS.league(); };
   $('l_go').onclick = function () { RS.Audio.sfx('click'); startLeague(); };
 
   // ---------- mi fortaleza ----------
   var OFF = 16;
-  function ownLevel() {
-    var L = S.layout || { pieces: [], gems: [] };
+  function ownLevel(layout) {
+    var L = layout || S.layout || { pieces: [], gems: [] };
     var pieces = L.pieces.map(function (p) { var q = Object.assign({}, p); q.x += OFF; return q; });
     var gems = L.gems.map(function (g) { return { x: g.x + OFF, y: g.y, c: g.c }; });
     var xs = pieces.map(function (p) { return RS.pieceAABB(p).x1; }), endX = xs.length ? Math.max.apply(null, xs) : OFF + 10;
@@ -487,7 +519,7 @@
   function matButtons(pal, B) {
     RS.MATS.forEach(function (m, i) {
       var open = matOpen(i);
-      pal.appendChild(tb(m.name.replace(' reforzado', '') + ' ' + m.cost, B.mat === i, function () { if (!open) return toast('Se desbloquea en el mundo ' + m.lvl); B.mat = i; buildUI(); }, 'mat' + (open ? '' : ' lock')));
+      pal.appendChild(tb(m.name.replace(' reforzado', '') + ' ' + m.cost, B.mat === i, function () { if (!open) return toast(resBuild?'Se desbloquea en una oleada posterior':'Se desbloquea en el mundo ' + m.lvl); B.mat = i; buildUI(); }, 'mat' + (open ? '' : ' lock')));
     });
   }
   function buildUI() {
@@ -501,7 +533,7 @@
     ib('⇋', 'Voltear', B.flip, function () { B.flip = !B.flip; B.autoOrient = false; if (B.carry) B.carry.flip = !B.carry.flip; buildUI(); });
     ib('🌊', 'Fondo de mar (limpio)', B.sea && !B.blue, function () { B.sea = !B.sea; if (B.sea) B.blue = false; S.buildSea = B.sea; S.blueprint = B.blue; persist(); buildUI(); });
     ib('📐', 'Modo plano (pantalla azul)', B.blue, function () { B.blue = !B.blue; S.blueprint = B.blue; persist(); buildUI(); });
-    ib('✏', 'Nombre de la fortaleza', false, function () { ask('Nombre de tu fortaleza', function (v) { v = (v || '').trim(); if (v) { S.name = v.slice(0, 20); persist(); if (B.L.sign) B.L.sign.name = S.name; toast('Nombre: ' + S.name); } }, S.name); });
+    if(!resBuild)ib('✏', 'Nombre de la fortaleza', false, function () { ask('Nombre de tu fortaleza', function (v) { v = (v || '').trim(); if (v) { S.name = v.slice(0, 20); persist(); if (B.L.sign) B.L.sign.name = S.name; toast('Nombre: ' + S.name); } }, S.name); });
     ib('✖', 'Vaciar todo', false, function () { ask('¿Borrar toda la fortaleza?', function () { B.snap(); B.L.pieces = []; B.L.gems = []; B.L.deco = []; B.L.sign = null; B.changed(); }); });
     var info = '';
     var palMode = B.tool === 'place' || B.tool === 'hand';
@@ -511,7 +543,7 @@
       var order = RS.SHAPES.map(function (sh, i) { return i; }), ti = RS.SHAPE_IDX.tejado;
       order = order.filter(function (i) { return !RS.SHAPES[i].spr && !RS.SHAPES[i].hidden; }); order.splice(order.indexOf(ti) + 1, 0, RS.SHAPE_IDX.tejado3, RS.SHAPE_IDX.tejado4);
       order.forEach(function (i) { var sh = RS.SHAPES[i];
-        if ((sh.cat || 'est') !== B.cat) return;
+        if ((sh.cat || 'est') !== B.cat || (resBuild&&!RS.Progress.allowed({s:i,m:sh.mat!=null?sh.mat:B.mat},S.resistance.wave))) return;
         var p = { s: i, m: sh.mat != null ? sh.mat : B.mat, rot: sh.sprite || sh.kind === 'circle' ? 0 : B.rot, flip: B.flip };
         var b = tb(pieceIcon(p, 72, 48), B.tool === 'place' && B.shape === i, function () { if (B.tool === 'place' && B.shape === i) B.setTool('hand'); else { B.shape = i; B.autoOrient = true; B.setTool('place'); } buildUI(); });
         b.title = sh.name; pal.appendChild(b);
@@ -547,7 +579,7 @@
         RS.drawSp(c.getContext('2d'), dsh, k, 30, 30, a > 1 ? 56 : 56 * a, a > 1 ? 56 / a : 56);
         pal.appendChild(tb(c, B.decoIdx === k, function () { B.decoIdx = k; buildUI(); }));
       })(k);
-    } else info = { move: 'Toca una pieza para cogerla y luego toca dónde dejarla. Girar y Voltear también funcionan mientras la llevas.', pick: 'Toca una pieza para copiar su forma y material.', erase: 'Toca una pieza, gema, adorno o el cartel para quitarlo.', weld: 'Toca una pieza para soldarla a las que toca (+1 punto). Las soldaduras aguantan, pero un golpe fuerte las rompe.', gem: 'Pon hasta 3 gemas: el rival gana si las tira todas. Escóndelas bien.', sign: 'Toca donde quieras colgar el cartel con el nombre.', pan: 'Arrastra para mover la vista. Con dos dedos también puedes mover y hacer zoom en cualquier herramienta.' }[B.tool] || '';
+    } else info = { move: 'Toca una pieza para cogerla y luego toca dónde dejarla. Girar y Voltear también funcionan mientras la llevas.', pick: 'Toca una pieza para copiar su forma y material.', erase: 'Toca una pieza, gema, adorno o el cartel para quitarlo.', weld: 'Toca una pieza para soldarla a las que toca (+1 punto). Las soldaduras aguantan, pero un golpe fuerte las rompe.', gem: 'Pon hasta '+B.gemCap+' gemas: el rival gana si las tira todas. Escóndelas bien.', sign: 'Toca donde quieras colgar el cartel con el nombre.', pan: 'Arrastra para mover la vista. Con dos dedos también puedes mover y hacer zoom en cualquier herramienta.' }[B.tool] || '';
     var tn = TOOLS.find(function (t) { return t[0] === B.tool; });
     $('b_info').textContent = (tn ? tn[1] + ' ' + tn[2] + ' · ' : '') + info; buildUI.last = B.tool;
     setTimeout(function () { if (builder) builder.resize(); }, 0);
@@ -555,18 +587,19 @@
   }
   function updB() {
     if (!builder) return;
-    $('b_budget').textContent = builder.cost() + '/' + builder.budget;
+    $('b_budget').textContent = builder.cost() + '/' + builder.budget + (resBuild?' · 💎 '+builder.L.gems.length+'/'+builder.gemCap:'');
     $('b_state').textContent = builder.stable ? '✔ Estable' : '⚠ Sin probar';
     $('b_state').style.color = builder.stable ? '#7f7' : '#fd6';
   }
   SCREENS.build = function () {
+    var request=++buildRequest, r=resBuild?S.resistance:null, sp=r?RS.Progress.spec(r.wave):null;
+    $('b_siege').style.display=r?'none':'';$('b_res_attack').style.display=r?'':'none';
     RS.Audio.play(RS.CLANS[S.clan].music);
     Promise.all([RS.loadBg(S.clan), RS.need(RS.clanSheets(S.clan))]).then(function () {
-      if (cur !== 'build') return;
+      if (cur !== 'build'||request!==buildRequest) return;
       if (builder) builder.destroy();
-      builder = new RS.Builder(cv, { clan: S.clan, layout: S.layout, stable: S.stable, name: S.name, getName: function () { return S.name; }, budget: RS.buildBudget(S, maxWorld()), onChange: function () { if (builder && builder.tool !== buildUI.last) buildUI(); else updB(); } });
-      builder.blue = !!S.blueprint; builder.sea = S.buildSea !== false;
-      buildUI(); checkNews();
+      builder = new RS.Builder(cv, { clan:S.clan,layout:r?r.layout:S.layout,stable:r?r.stable:S.stable,name:r?'Oleada '+r.wave:S.name,getName:function(){return r?'Oleada '+r.wave:S.name;},budget:r?r.budget:RS.buildBudget(S,maxWorld()),wave:r?r.wave:0,limitW:sp&&sp.width,limitH:sp&&sp.height,gemCap:r?r.gemCap:3,onChange:function(){if(builder&&builder.tool!==buildUI.last)buildUI();else updB();} });
+      builder.blue=!!S.blueprint;builder.sea=S.buildSea!==false;buildUI();if(!r)checkNews();
     });
   };
   // aviso de piezas y materiales nuevos (una sola vez por pieza)
@@ -593,12 +626,14 @@
     };
   }
   $('b_back').onclick = function () {
+    if(resBuild){if(builder&&JSON.stringify(builder.L)!==JSON.stringify(S.resistance.layout)){if(builder.stable&&saveResLayout(builder))return show('resistance');return ask('¿Salir sin guardar los cambios?',function(){show('resistance');});}return show('resistance');}
     if (builder && JSON.stringify(builder.L) !== JSON.stringify(S.layout || { pieces: [], gems: [], deco: [], sign: null })) return ask('¿Salir sin guardar los cambios?', function () { show('home'); });
     show('home');
   };
   $('b_test').onclick = function () { if (builder) builder.testGravity(function () { updB(); }); };
   $('b_save').onclick = function () {
     var B = builder; if (!B) return;
+    if(resBuild)return saveResLayout(B);
     if (!B.L.gems.length) return toast('Pon al menos una gema');
     if (!B.stable) return toast('Haz la prueba de gravedad primero');
     S.layout = JSON.parse(JSON.stringify(B.L)); S.stable = true; persist(); RS.Audio.sfx('star'); toast('¡Fortaleza guardada!');
@@ -609,6 +644,31 @@
     S.layout = JSON.parse(JSON.stringify(B.L)); S.stable = B.stable; persist();
     startGame(ownLevel(), { kind: 'own', style: S.clan, bg: S.clan, music: 'RSM15', label: S.name });
   };
+
+  // ---------- Resistencia ----------
+  var P=RS.Progress;
+  function resTransaction(fn){var old=JSON.stringify(S.resistance),best=S.resistanceBest,coins=S.coins,out=fn();if(!out)return false;if(!persist()){S.resistance=JSON.parse(old);S.resistanceBest=best;S.coins=coins;toast('No se pudo guardar. Inténtalo de nuevo.');return false;}return out;}
+  function openResBuilder(){if(!S.resistance||S.resistance.ended||S.resistance.pending)return show('resistance');resBuild=true;show('build');}
+  function newResistance(){if(resTransaction(function(){S.resistance=P.newRun(Date.now());return true;}))openResBuilder();}
+  SCREENS.resistance=function(){
+    RS.Audio.play('RSM01');var r=S.resistance,sp=r?P.spec(r.wave):null;$('res_best').textContent='Récord: '+S.resistanceBest;
+    $('res_title').textContent=!r?'Defiende tu castillo':r.ended?'Fortaleza caída':r.pending?'¡Oleada '+(r.wave-1)+' resistida!':'Oleada '+r.wave+(sp.boss?' · JEFE':sp.mini?' · ÉLITE':'');
+    $('res_detail').textContent=!r?'Construye, prueba la gravedad y protege tus gemas. Sobrevive para ampliar el presupuesto y desbloquear materiales.':r.ended?'Has resistido '+(r.wave-1)+' oleadas · '+r.score+' puntos. Empieza una nueva partida cuando quieras.':r.pending?'Perdiste '+r.lost+' piezas. Elige una recompensa antes de reconstruir.':sp.shots+' ataques · '+(2+r.charge)+' desvíos · '+r.budget+' puntos de construcción · '+r.gemCap+' gemas disponibles'+(sp.rear?' · ataques desde ambos lados':'');
+    var box=$('res_rewards');box.innerHTML='';$('res_continue').style.display=r&&!r.ended&&!r.pending?'':'none';
+    $('res_new').style.display=r&&r.pending?'none':'';
+    if(r&&r.pending){var opts=[['build','+12 puntos de construcción'],['repair',r.lost?'Recuperar piezas perdidas':'+8 puntos de construcción'],r.gemCap<3?['gem','Recuperar espacio para 1 gema']:['guard','+2 desvíos próxima oleada']];
+      opts.forEach(function(a){var b=document.createElement('button');b.className='btn green sm';b.textContent=a[1];b.onclick=function(){if(resTransaction(function(){return P.choose(S.resistance,a[0]);}))openResBuilder();};box.appendChild(b);});}
+  };
+  $('res_continue').onclick=openResBuilder;
+  $('res_new').onclick=function(){if(S.resistance&&!S.resistance.ended)return ask('¿Abandonar la resistencia actual y empezar de nuevo?',newResistance);newResistance();};
+  function saveResLayout(B){var r=S.resistance;if(!r||r.ended||r.pending||B.sim||B.carry||B.carryGem)return false;if(!B.stable){toast('Haz la prueba de gravedad primero');return false;}var L=P.layout(B.L);if(!P.valid(L,r)||L.pieces.length!==B.L.pieces.length||L.gems.length!==B.L.gems.length){toast('Revisa los límites, las gemas y los materiales');return false;}return resTransaction(function(){r.layout=L;r.stable=true;toast('Fortaleza de resistencia guardada');return true;});}
+  $('b_res_attack').onclick=function(){if(builder&&saveResLayout(builder))startResistanceWave();};
+  function startResistanceWave(){var r=S.resistance;if(!r||r.ended||r.pending)return show('resistance');if(!r.stable||!P.valid(r.layout,r))return openResBuilder();var sp=P.spec(r.wave),L=ownLevel(r.layout);L.arms=[];L.racs=[];L.end=Math.max(L.end,Math.max.apply(null,L.gems.map(function(g){return g.x+1.5;})));L.resistance=sp;sp.intercepts+=r.charge;L.sign.name='Oleada '+r.wave;L.challengeSeed=(r.seed+r.wave*1337)>>>0;startGame(L,{kind:'resistance',wave:r.wave,runSeed:r.seed,defense:true,style:S.clan,bg:S.clan,music:'RSM09',label:'Oleada '+r.wave+(sp.boss?' · JEFE':'')});}
+  function resistanceResult(c,result){if(c.resResolved)return;if(!S.resistance||S.resistance.seed!==c.runSeed||S.resistance.wave!==c.wave)return show('resistance');
+    var out=resTransaction(function(){return P.resolve(S,c.wave,result);});if(out){c.resResolved=true;if(out.win)RS.Extras.levelEnd(c,result);}$('hint').style.opacity=0;
+    RS.Audio.play(result.win?'RSM14_victoria':'RSM14_derrota',{once:true});$('r_title').src='img/ui/'+(result.win?'t_victoria':'t_derrota')+'.webp';$('r_title_txt').textContent=result.win?'¡RESISTISTE!':'FORTALEZA CAÍDA';$('r_title_txt').className='rtitle_txt'+(result.win?'':' lose');$('r_stars').innerHTML='';$('r_ad').style.display='none';$('r_retry').style.display=out?'none':'';$('r_next').style.display=out?'':'none';$('r_next').textContent=result.win?'Elegir recompensa':'Ver récord';
+    $('r_text').textContent=out?'Oleada '+c.wave+' · Gemas salvadas: '+(result.gems-result.gemsGot)+'/'+result.gems+' · Piezas perdidas: '+S.resistance.lost+(out.gained?' · +'+out.gained+' monedas por récord':''):'No se pudo guardar el resultado. Reintenta la oleada.';$('result').classList.add('show');
+  }
 
   // ---------- armadillos ----------
   SCREENS.arms = function () {
@@ -649,6 +709,7 @@
     TRACKS.forEach(function (t) { var b = document.createElement('button'); b.className = 'tb' + (RS.Audio.cur === t[0] ? ' sel' : ''); b.textContent = '▶ ' + t[1]; b.onclick = function () { RS.Audio.init(); playTrack(t[0]); SCREENS.settings(); }; jb.appendChild(b); });
     $('s_mus').value = S.vol.music; $('s_sfx').value = S.vol.sfx; $('s_style').value = S.musicStyle; $('s_can').value = S.cannon; $('s_fx').value = S.fx === false ? '0' : '1'; $('s_zoom').value = S.zoomFx === false ? '0' : '1'; $('s_decor').value = S.decor ? '1' : '0'; $('s_gfx').value = S.gfx || RS.gfxAuto(); $('s_lang').value = RS.lang; $('s_eco').value = S.eco ? '1' : '0'; $('s_vib').value = S.vib === false ? '0' : '1';
     var sc = $('s_clan'); sc.innerHTML = ''; Object.keys(RS.CLANS).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = RS.CLANS[k].short; sc.appendChild(o); }); sc.value = S.clan;
+    $('s_unlock').hidden = !RS.devMode; $('s_unlock').style.display = RS.devMode ? '' : 'none';
     $('s_unlock').textContent = S.unlockAll ? 'Bloquear de nuevo' : 'Desbloquear todo (pruebas)';
   };
   $('s_mus').oninput = function () { S.vol.music = +this.value; RS.Audio.setVol('music', S.vol.music); persist(); };
@@ -663,7 +724,7 @@
   $('s_gfx').onchange = function () { S.gfx = this.value; persist(); toast({ high: 'Gráficos en calidad alta', med: 'Gráficos en calidad media', low: 'Gráficos en calidad baja: más fluido en móviles sencillos' }[S.gfx]); };
   $('s_eco').onchange = function () { S.eco = this.value === '1'; persist(); toast(S.eco ? '🔋 Modo Eco activado: 30 fps y menos efectos' : 'Modo Eco desactivado'); };
   $('s_can').onchange = function () { S.cannon = +this.value; persist(); };
-  $('s_unlock').onclick = function () { S.unlockAll = !S.unlockAll; persist(); SCREENS.settings(); toast(S.unlockAll ? 'Todo desbloqueado' : 'Bloqueado'); };
+  $('s_unlock').onclick = function () { if (!RS.devMode) return; S.unlockAll = !S.unlockAll; persist(); SCREENS.settings(); toast(S.unlockAll ? 'Todo desbloqueado' : 'Bloqueado'); };
   // idioma y copia de seguridad (un código que se pega en otro móvil)
   $('s_lang').onchange = function () { S.lang = this.value; persist(); location.reload(); };
   $('s_backup').onclick = function () {
@@ -673,12 +734,12 @@
   };
   $('s_restore').onclick = function () {
     ask('Pega aquí tu código de copia de seguridad', function (v) {
-      try { var d = JSON.parse(decodeURIComponent(escape(atob(String(v).trim().replace(/^RS1:/, ''))))); if (!d || typeof d !== 'object' || !d.stars) throw 0;
-        localStorage.setItem(KEY, JSON.stringify(d)); toast('Partida restaurada'); setTimeout(function () { location.reload(); }, 700);
+      try { var d = JSON.parse(decodeURIComponent(escape(atob(String(v).trim().replace(/^RS1:/, ''))))); if (!d || typeof d !== 'object' || Array.isArray(d) || !d.stars || typeof d.stars!=='object' || Array.isArray(d.stars)) throw 0;
+        var old=localStorage.getItem(KEY);localStorage.setItem(KEY,JSON.stringify(RS.Progress.clean(Object.assign({},DEF,d))));try{if(parseSave(old))localStorage.setItem(BACKUP_KEY,old);}catch(e){} toast('Partida restaurada'); setTimeout(function () { location.reload(); }, 700);
       } catch (e) { toast('Código no válido'); }
     }, '', true);
   };
-  $('s_reset').onclick = function () { ask('¿Borrar toda la partida?', function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }); };
+  $('s_reset').onclick = function () { ask('¿Borrar toda la partida?', function () { try { localStorage.removeItem(KEY); localStorage.removeItem(BACKUP_KEY); } catch (e) {} location.reload(); }); };
 
   // botón atrás de Android
   document.addEventListener('backbutton', function () {

@@ -292,3 +292,14 @@ EN = {
 'asedio de Liga': 'League siege',
 'Esta vez pasa tú al ataque: el próximo intento será el nivel normal.': 'Your turn to attack: the next try will be the normal level.',
 }
+
+EN.update({
+    'v0.7.4 prueba': 'v0.7.4 test',
+    'Tu fortaleza está guardada. Liga local contra rivales controlados por el juego.': 'Your fortress is saved. Local league against AI opponents.',
+    'Construye y guarda tu fortaleza. La liga actual es contra rivales controlados por el juego.': 'Build and save your fortress. The current league is against AI opponents.',
+})
+
+# Resistencia y revisión beta
+EN.update({'Resistencia': 'Survival', 'Construye y resiste oleadas': 'Build and survive waves', 'Construcción libre y pruebas de asedio. Independiente de Resistencia.': 'Free building and siege tests. Independent of Survival.', 'Abrir taller': 'Open workshop', 'Nueva partida': 'New run', 'Construir': 'Build', 'Defender': 'Defend', 'Récord:': 'Record:', 'Defiende tu castillo': 'Defend your castle', 'Fortaleza caída': 'Fortress fallen', 'Oleada': 'Wave', 'oleadas': 'waves', '¡RESISTISTE!': 'YOU SURVIVED!', 'FORTALEZA CAÍDA': 'FORTRESS FALLEN', 'Elegir recompensa': 'Choose reward', 'Ver récord': 'View record', 'puntos de construcción': 'building points', 'Recuperar piezas perdidas': 'Recover lost pieces', 'Recuperar espacio para 1 gema': 'Recover one gem slot', '+2 desvíos próxima oleada': '+2 deflections next wave', 'Desvíos': 'Deflections', 'Rocas': 'Rocks', 'Toca las rocas en el aire para desviarlas. Protege al menos una gema.': 'Tap incoming rocks to deflect them. Protect at least one gem.', 'Resiste una oleada o un contraataque': 'Survive a wave or counterattack', 'Gemas salvadas:': 'Gems saved:', 'Piezas perdidas:': 'Pieces lost:', 'Desbloqueo en una oleada posterior': 'Unlocks in a later wave', 'Se desbloquea en una oleada posterior': 'Unlocks in a later wave', 'Construye, prueba la gravedad y protege tus gemas. Sobrevive para ampliar el presupuesto y desbloquear materiales.': 'Build, test gravity and protect your gems. Survive to expand your budget and unlock materials.', 'Continuar': 'Continue', 'Campaña completada': 'Campaign complete'})
+
+EN.update({'v0.7.5 beta':'v0.7.5 beta'})

@@ -1,0 +1,42 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> roll-siege@1.0.0 test
+> node tests/test_v074.js && node tests/test_normal_difficulty.js && node tests/test_resistance.js && node tests/test_save_migration.js && node tests/test_tactical_abilities.js && node tests/check_stability_all.js
+
+OK: 360 colas normales deterministas, con el margen previsto.
+OK: jefe normal/difícil, recompensa inicial y repetición.
+OK: misiones accesibles y migración sin borrar progreso.
+OK: ruleta guardada de forma atómica, no duplicable tras reinicio; cartas disponibles.
+OK 18 niveles reforzados: conservan tiro ganador y par; tutorial intacto.
+Wave 1 true gems 3 deflections 2 heavy false
+Wave 2 true gems 3 deflections 3 heavy false
+Wave 3 true gems 3 deflections 3 heavy false
+Wave 4 true gems 3 deflections 4 heavy false
+Wave 5 true gems 3 deflections 4 heavy true
+Wave 6 true gems 3 deflections 4 heavy false
+Wave 7 true gems 2 deflections 4 heavy false
+Wave 8 true gems 3 deflections 2 heavy false
+Wave 9 true gems 3 deflections 4 heavy false
+Wave 10 true gems 2 deflections 4 heavy true
+Stress 11 false heavy false rear true
+Stress 20 false heavy false rear false
+Stress 50 false heavy false rear true
+OK: 150 progression transitions, isolation, limits, 10 actual consecutive wins, deterministic late waves.
+OK: legacy saves, events, workshop, invalid data, continue campaign and resistance validation.
+{
+  ghost: {
+    without: { hp: 34, wall: 236.46621854538625 },
+    with: { hp: -113.36730350809006, wall: 512 }
+  },
+  boomerang: { without: 34, with: -116.51895511718322 }
+}
+OK: both abilities useful in their intended tactical situations.
+{
+  "counts": {
+    "normal": 360,
+    "hard": 360,
+    "mount": 180,
+    "event": 30
+  },
+  "problems": []
+}

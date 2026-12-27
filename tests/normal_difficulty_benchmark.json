@@ -1,0 +1,733 @@
+{
+  "base": "v0.7.4",
+  "hp": [
+    {
+      "w": 16,
+      "n": 1,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 3,
+      "base": 9,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 6,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 8,
+      "base": 4,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 9,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 10,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 13,
+      "base": 15,
+      "chosen": null
+    },
+    {
+      "w": 16,
+      "n": 18,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 17,
+      "n": 7,
+      "base": 11,
+      "chosen": {
+        "mult": 1.33,
+        "wins": 10,
+        "shot": [
+          0.35,
+          0.75
+        ]
+      }
+    },
+    {
+      "w": 17,
+      "n": 13,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 17,
+      "n": 15,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 18,
+      "n": 1,
+      "base": 4,
+      "chosen": null
+    },
+    {
+      "w": 18,
+      "n": 3,
+      "base": 8,
+      "chosen": {
+        "mult": 1.25,
+        "wins": 5,
+        "shot": [
+          0.15,
+          0.5
+        ]
+      }
+    },
+    {
+      "w": 18,
+      "n": 5,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 18,
+      "n": 6,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 18,
+      "n": 8,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 18,
+      "n": 12,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 18,
+      "n": 17,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 1,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 2,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 3,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 4,
+      "base": 6,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 5,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 10,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 13,
+      "n": 12,
+      "base": 5,
+      "chosen": {
+        "mult": 1.25,
+        "wins": 3,
+        "shot": [
+          0.35,
+          0.85
+        ]
+      }
+    },
+    {
+      "w": 13,
+      "n": 16,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 14,
+      "n": 3,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 14,
+      "n": 5,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 15,
+      "n": 4,
+      "base": 6,
+      "chosen": {
+        "mult": 1.25,
+        "wins": 3,
+        "shot": [
+          0.35,
+          0.95
+        ]
+      }
+    },
+    {
+      "w": 15,
+      "n": 9,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 15,
+      "n": 11,
+      "base": 4,
+      "chosen": null
+    },
+    {
+      "w": 15,
+      "n": 15,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 15,
+      "n": 17,
+      "base": 23,
+      "chosen": null
+    },
+    {
+      "w": 15,
+      "n": 19,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 9,
+      "n": 1,
+      "base": 5,
+      "chosen": {
+        "mult": 1.25,
+        "wins": 2,
+        "shot": [
+          0.75,
+          0.55
+        ]
+      }
+    },
+    {
+      "w": 9,
+      "n": 2,
+      "base": 4,
+      "chosen": null
+    },
+    {
+      "w": 9,
+      "n": 4,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 9,
+      "n": 5,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 9,
+      "n": 6,
+      "base": 0,
+      "chosen": null
+    },
+    {
+      "w": 9,
+      "n": 8,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 9,
+      "n": 13,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 10,
+      "n": 1,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 10,
+      "n": 2,
+      "base": 7,
+      "chosen": {
+        "mult": 1.12,
+        "wins": 6,
+        "shot": [
+          0.35,
+          0.85
+        ]
+      }
+    },
+    {
+      "w": 10,
+      "n": 3,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 10,
+      "n": 8,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 10,
+      "n": 11,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 11,
+      "n": 1,
+      "base": 24,
+      "chosen": {
+        "mult": 1.12,
+        "wins": 23,
+        "shot": [
+          0.15,
+          0.45
+        ]
+      }
+    },
+    {
+      "w": 11,
+      "n": 3,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 11,
+      "n": 4,
+      "base": 6,
+      "chosen": {
+        "mult": 1.25,
+        "wins": 5,
+        "shot": [
+          0.35,
+          0.75
+        ]
+      }
+    },
+    {
+      "w": 11,
+      "n": 8,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 11,
+      "n": 11,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 11,
+      "n": 13,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 11,
+      "n": 17,
+      "base": 6,
+      "chosen": {
+        "mult": 1.18,
+        "wins": 5,
+        "shot": [
+          0.15,
+          1
+        ]
+      }
+    },
+    {
+      "w": 12,
+      "n": 2,
+      "base": 4,
+      "chosen": null
+    },
+    {
+      "w": 12,
+      "n": 6,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 12,
+      "n": 7,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 12,
+      "n": 9,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 12,
+      "n": 12,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 5,
+      "n": 1,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 5,
+      "n": 2,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 5,
+      "n": 3,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 5,
+      "n": 8,
+      "base": 5,
+      "chosen": {
+        "mult": 1.12,
+        "wins": 4,
+        "shot": [
+          0.35,
+          0.9
+        ]
+      }
+    },
+    {
+      "w": 6,
+      "n": 1,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 6,
+      "n": 2,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 6,
+      "n": 3,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 6,
+      "n": 6,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 6,
+      "n": 7,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 7,
+      "n": 5,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 8,
+      "n": 3,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 8,
+      "n": 4,
+      "base": 5,
+      "chosen": {
+        "mult": 1.12,
+        "wins": 4,
+        "shot": [
+          0.55,
+          0.7
+        ]
+      }
+    },
+    {
+      "w": 8,
+      "n": 6,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 8,
+      "n": 15,
+      "base": 2,
+      "chosen": null
+    },
+    {
+      "w": 1,
+      "n": 6,
+      "base": 9,
+      "chosen": {
+        "mult": 1.18,
+        "wins": 6,
+        "shot": [
+          0.15,
+          0.5
+        ]
+      }
+    },
+    {
+      "w": 1,
+      "n": 8,
+      "base": 5,
+      "chosen": {
+        "mult": 1.12,
+        "wins": 4,
+        "shot": [
+          0.15,
+          0.65
+        ]
+      }
+    },
+    {
+      "w": 1,
+      "n": 10,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 1,
+      "n": 14,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 1,
+      "n": 16,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 1,
+      "n": 17,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 2,
+      "n": 1,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 2,
+      "n": 3,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 2,
+      "n": 4,
+      "base": 7,
+      "chosen": {
+        "mult": 1.18,
+        "wins": 4,
+        "shot": [
+          0.15,
+          0.6
+        ]
+      }
+    },
+    {
+      "w": 2,
+      "n": 5,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 2,
+      "n": 9,
+      "base": 5,
+      "chosen": {
+        "mult": 1.18,
+        "wins": 3,
+        "shot": [
+          0.55,
+          0.65
+        ]
+      }
+    },
+    {
+      "w": 2,
+      "n": 11,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 2,
+      "n": 17,
+      "base": 9,
+      "chosen": {
+        "mult": 1.18,
+        "wins": 7,
+        "shot": [
+          0.15,
+          0.55
+        ]
+      }
+    },
+    {
+      "w": 3,
+      "n": 1,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 3,
+      "n": 2,
+      "base": 4,
+      "chosen": null
+    },
+    {
+      "w": 3,
+      "n": 3,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 3,
+      "n": 4,
+      "base": 3,
+      "chosen": null
+    },
+    {
+      "w": 3,
+      "n": 8,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 3,
+      "n": 10,
+      "base": 5,
+      "chosen": null
+    },
+    {
+      "w": 4,
+      "n": 1,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 4,
+      "n": 2,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 4,
+      "n": 5,
+      "base": 1,
+      "chosen": null
+    },
+    {
+      "w": 4,
+      "n": 6,
+      "base": 3,
+      "chosen": null
+    }
+  ],
+  "guards": [
+    {
+      "w": 17,
+      "n": 7,
+      "one": 9,
+      "shots": [
+        [
+          0.55,
+          0.6000000000000001
+        ]
+      ]
+    },
+    {
+      "w": 16,
+      "n": 13,
+      "one": 10,
+      "shots": [
+        [
+          0.35,
+          0.7500000000000002
+        ]
+      ]
+    },
+    {
+      "w": 15,
+      "n": 17,
+      "one": 15,
+      "shots": [
+        [
+          0.15,
+          0.5
+        ]
+      ]
+    },
+    {
+      "w": 11,
+      "n": 1,
+      "one": 1,
+      "shots": [
+        [
+          0.35,
+          0.8500000000000003
+        ]
+      ]
+    }
+  ]
+}

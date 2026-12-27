@@ -298,7 +298,8 @@ var planck = typeof planck !== 'undefined' ? planck : require('./planck.min.js')
       case 'bounce': b.getFixtureList().setRestitution(0.88); b.setLinearVelocity(V(v.x * 1.15, v.y * 1.15)); break;
       case 'magnet': u.magT = 1.6; break;
       case 'grow': this.setRadius(u, RS.PHYS.ballR * 2.4); u.mult = 1.3; break;
-      case 'boomerang': b.setLinearVelocity(V(-Math.abs(v.x) * 1.15, Math.abs(v.y) * 0.3 + 5)); u.mult = 1.4; break;
+      case 'boomerang': // Mantiene la trayectoria baja al regresar; antes el salto fijo de 5 m/s pasaba sobre guardias rasos.
+        b.setLinearVelocity(V(-Math.max(9,Math.abs(v.x)*1.15),Math.max(-4,Math.min(3,v.y*.45+1.2)))); u.mult = 1.4; break;
       case 'freeze':
         this.blocks.forEach(function (bl) {
           if (bl.dead) return; var q = bl.body.getPosition(), d = Math.hypot(q.x - p.x, q.y - p.y);

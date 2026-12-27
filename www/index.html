@@ -22,7 +22,7 @@
 <div id="title" class="screen bgimg" style="background-image:url(img/title.webp)">
   <img src="img/ui/logo.webp" class="logo-big" alt="Roll Siege">
   <button class="btn green big" data-go="start">¡Jugar!</button>
-  <div class="ver">v0.7 prueba</div>
+  <div class="ver">v0.7.5 beta</div>
 </div>
 
 <div id="clan" class="screen dim">
@@ -35,11 +35,11 @@
 
 <div id="home" class="screen bgimg">
   <div class="topbar"><span class="pill"><img src="img/ui/coin.webp"><b id="h_coins">0</b></span><span class="pill"><img src="img/ui/trophy.webp"><b id="h_troph">0</b></span><span class="pill"><img src="img/ui/star1.webp"><b id="h_stars">0</b></span>
-    <button class="ibtn" data-go="settings"><img src="img/ui/i_gear.webp"></button></div>
+    <button class="btn green sm" id="h_continue">Continuar 1-1</button><button class="ibtn" data-go="settings"><img src="img/ui/i_gear.webp"></button></div>
   <img src="img/ui/logo_s.webp" class="logo-s">
   <div class="homegrid">
     <button class="card" data-go="map"><img src="img/ui/i_map.webp"><b>Campaña</b><span>18 mundos · 360 niveles</span></button>
-    <button class="card" data-go="build"><img src="img/ui/i_build.webp"><b>Mi fortaleza</b><span id="h_fname">Construye y defiende</span></button>
+    <button class="card" data-go="resistance"><img src="img/ui/i_build.webp"><b>Resistencia</b><span id="h_fname">Construye y resiste oleadas</span></button>
     <button class="card" data-go="league"><img src="img/ui/i_attack.webp"><b>Liga</b><span>Asalta fortalezas rivales</span></button>
     <button class="card" data-go="arms"><img src="img/ui/i_chest.webp"><b>Armadillos</b><span>Tu colección</span></button>
   </div>
@@ -51,6 +51,11 @@
   </div>
 </div>
 
+<div id="resistance" class="screen dim">
+  <div class="topbar"><button class="back" data-go="home" aria-label="Atrás"><span>❮</span></button><h2>Resistencia</h2><span class="pill" id="res_best"></span></div>
+  <div class="res-body"><div class="res-card"><h2 id="res_title"></h2><p id="res_detail"></p><div id="res_rewards"></div><div class="row"><button id="res_continue" class="btn green sm">Construir</button><button id="res_new" class="btn orange sm">Nueva partida</button></div></div>
+  <div class="res-card"><h2>Mi fortaleza</h2><p>Construcción libre y pruebas de asedio. Independiente de Resistencia.</p><button class="btn blue sm" data-go="build">Abrir taller</button></div></div>
+</div>
 <div id="events" class="screen dim">
   <div class="topbar"><button class="back" data-go="home" aria-label="Atrás"><span>❮</span></button><h2>Eventos de temporada</h2></div>
   <div id="evlist"></div>
@@ -109,7 +114,7 @@
 <div id="hud" class="screen hud">
   <div class="hudtop">
     <button class="ibtn" id="pausebtn"><img src="img/ui/i_pause.webp"></button>
-    <div class="hudinfo"><span id="hud_lv">1-1</span><span class="pill" id="hud_racp">🦝 <b id="hud_racs">0</b></span><span class="pill"><img src="img/ui/gem.webp"><b id="hud_gems">0</b></span><span class="pill score"><b id="hud_score">0</b></span></div>
+    <div class="hudinfo"><span id="hud_lv">1-1</span><span class="pill" id="hud_racp">🦝 <b id="hud_racs">0</b></span><span class="pill"><img src="img/ui/gem.webp"><b id="hud_gems">0</b></span><span class="pill" id="hud_defense" style="display:none"></span><span class="pill score"><b id="hud_score">0</b></span></div>
   </div>
   <div id="queue"></div>
   <div id="armtip" class="armtip"></div>
@@ -139,7 +144,7 @@
     <span class="pill" id="b_state">Sin probar</span>
     <button class="btn blue sm" id="b_test">Prueba de gravedad</button>
     <button class="btn orange sm" id="b_siege">Probar asedio</button>
-    <button class="btn green sm" id="b_save">Guardar</button>
+    <button class="btn green sm" id="b_save">Guardar</button><button class="btn orange sm" id="b_res_attack" style="display:none">Defender</button>
   </div>
   <div class="bbar">
     <div class="tools" id="b_tools"></div>
@@ -179,7 +184,7 @@
     <label>Nivel del cañón (pruebas) <select id="s_can"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label>
     <label>Idioma / Language <select id="s_lang" data-noi18n><option value="es">Español</option><option value="en">English</option></select></label>
     <div class="row"><button class="btn green" id="s_backup">Copia de seguridad</button><button class="btn orange" id="s_restore">Restaurar</button></div>
-    <div class="row"><button class="btn blue" id="s_unlock">Desbloquear todo (pruebas)</button><button class="btn red" id="s_reset">Borrar partida</button></div>
+    <div class="row"><button class="btn blue" id="s_unlock" hidden>Desbloquear todo (pruebas)</button><button class="btn red" id="s_reset">Borrar partida</button></div>
     <div class="small">Música por código · Roll Siege v0.4</div>
   </div><div class="setcol jbcol"><div class="jbt">Tocadiscos (toca para escuchar)</div><div id="s_jb" class="jb"></div>
     </div></div></div>
@@ -209,6 +214,7 @@
 <script src="js/builder.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/ads.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

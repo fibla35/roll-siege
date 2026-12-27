@@ -1,6 +1,6 @@
 const puppeteer=require('puppeteer-core');const sleep=m=>new Promise(r=>setTimeout(r,m));
 (async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--lang=es-ES']});const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.setViewport({width:891,height:411,deviceScaleFactor:2.625,isMobile:true,hasTouch:true});await p.goto('http://localhost:8123/index.html');
+await p.setViewport({width:891,height:411,deviceScaleFactor:2.625,isMobile:true,hasTouch:true});await p.goto('http://localhost:8123/index.html?debug=1');
 await p.evaluate(()=>{localStorage.setItem('rollsiege_v1',JSON.stringify({lang:'es',clan:'japon',name:'Prueba',coins:5000,seenHint:5,seenRacs:1,wheelDay:'0',unlockAll:true,stars:{'12-20':3}}))});await p.reload();
 await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:90000});await p.evaluate(()=>{/*__noNews*/RS.save.seenNew=RS.SHAPES.map(s=>s.id);RS.save.seenMats=RS.MATS.map((m,i)=>i);});
 const log=[];const ok=(n,c)=>log.push((c?'OK  ':'FAIL')+' '+n);

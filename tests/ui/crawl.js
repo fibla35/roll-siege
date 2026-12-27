@@ -1,10 +1,10 @@
 // Recorre todas las pantallas y pulsa cada botón visible; apunta errores y botones que no hacen nada
 const puppeteer=require('puppeteer-core');const sleep=m=>new Promise(r=>setTimeout(r,m));
 (async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--lang=es-ES']});const p=await b.newPage();let errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.dismiss());
-await p.setViewport({width:891,height:411,deviceScaleFactor:2.625,isMobile:true,hasTouch:true});await p.goto('http://localhost:8123/index.html');
+await p.setViewport({width:891,height:411,deviceScaleFactor:2.625,isMobile:true,hasTouch:true});await p.goto('http://localhost:8123/index.html?debug=1');
 await p.evaluate(()=>{localStorage.setItem('rollsiege_v1',JSON.stringify({lang:'es',clan:'japon',name:'Prueba',coins:99999,gems:999,seenHint:5,seenRacs:1,wheelDay:'0',unlockAll:true,seenNew:[],seenMats:[0,1,2,3,4,5,6,7],stars:{'1-1':3,'1-2':3,'2-1':2},layout:{pieces:[{s:0,m:1,x:12,y:0.5}],gems:[{x:14,y:0.27,c:0}],deco:[],sign:null}}))});await p.reload();
 await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:90000});
-const SCR=['title','clan','home','events','shop','missions','achievements','map','levels','league','arms','settings','build'];const SKIP=/borrar|reiniciar|restaurar|restore|reset|eliminar|pegar|vaciar|limpiar|salir del|abandonar/i;
+const SCR=['title','clan','home','events','shop','missions','achievements','map','levels','league','arms','settings','build','resistance'];const SKIP=/borrar|reiniciar|restaurar|restore|reset|eliminar|pegar|vaciar|limpiar|salir del|abandonar/i;
 const report=[];
 for(const sc of SCR){
   await p.evaluate(s=>{document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));RS._dbg.show(s)},sc);await sleep(900);

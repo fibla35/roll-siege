@@ -324,3 +324,10 @@ html[lang=en] .rtitle { display: none; } html[lang=en] .rtitle_txt { display: bl
 #build .tools::-webkit-scrollbar, #build .pal::-webkit-scrollbar { display: none; }
 
 #build .pal .tb { touch-action: none; }
+/* Resistencia: dos espacios separados; recompensas antes de construir. */
+.res-body{display:grid;grid-template-columns:1.55fr 1fr;gap:2vw;width:90%;max-height:80%;overflow:auto;align-items:start;margin:auto;}
+.res-card{background:linear-gradient(145deg,#382c25,#211c18);border:2px solid #ad7940;border-radius:16px;padding:2vh 2vw;box-shadow:0 6px 16px #0007;color:#fff4d6;text-align:center;}
+.res-card p{line-height:1.4;margin:1.2vh 0;font-size:clamp(12px,2.4vh,20px)}
+#res_rewards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+#res_rewards button{white-space:normal;min-height:44px;font-size:clamp(11px,2.2vh,17px)}
+#resistance .row{flex-wrap:wrap;justify-content:center}

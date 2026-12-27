@@ -2,7 +2,7 @@ const puppeteer = require('puppeteer-core');const sleep=(m)=>new Promise(r=>setT
 (async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});const p=await b.newPage();
 await p.setViewport({width:960,height:444,deviceScaleFactor:2,isMobile:true,isLandscape:true});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('http://localhost:8123/index.html');await p.evaluate(()=>{localStorage.setItem('rollsiege_v1',JSON.stringify({clan:'azteca',name:'Templo Albert',unlockAll:true}))});await p.reload();
+await p.goto('http://localhost:8123/index.html?debug=1');await p.evaluate(()=>{localStorage.setItem('rollsiege_v1',JSON.stringify({clan:'azteca',name:'Templo Albert',unlockAll:true}))});await p.reload();
 await p.waitForFunction(()=>document.getElementById('title').classList.contains('show'),{timeout:30000});
 await p.evaluate(()=>RS._dbg.show('build'));await sleep(1200);
 await p.click('#b_pal .tb.cat:nth-child(2)');await sleep(300);await p.screenshot({path:'shots/c1.png'});
